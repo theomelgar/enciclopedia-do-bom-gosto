@@ -67,7 +67,6 @@ function RecommendationDetailContent() {
   const [categoryDraft, setCategoryDraft] = useState("");
   const [showVerdictForm, setShowVerdictForm] = useState(false);
   const [verdict, setVerdictValue] = useState<Verdict>("RECOMMEND");
-  const [rating, setRating] = useState(5);
 
   const createShareCode = useCreateShareCode(id);
 
@@ -286,18 +285,12 @@ function RecommendationDetailContent() {
                 </button>
               ))}
             </div>
-            <input
-              type="range"
-              min={1}
-              max={5}
-              step={0.5}
-              value={rating}
-              onChange={(e) => setRating(Number(e.target.value))}
-            />
-            <span className="text-center text-text">★ {rating}</span>
+            <p className="text-sm text-neutral text-center">
+              A nota é calculada pela média das suas experiências.
+            </p>
             <button
               disabled={setVerdict.isPending}
-              onClick={() => setVerdict.mutate({ verdict, rating }, { onSuccess: () => setShowVerdictForm(false) })}
+              onClick={() => setVerdict.mutate({ verdict }, { onSuccess: () => setShowVerdictForm(false) })}
               className="rounded-xl bg-primary text-white py-3 font-medium disabled:opacity-60"
             >
               {setVerdict.isPending ? "Salvando..." : "Confirmar"}
@@ -699,7 +692,7 @@ function RecommendationDetailContent() {
                   {editingExpId === exp.id ? (
                     <div className="flex flex-col gap-2">
                       <input
-                        type="range" min={1} max={5}
+                        type="range" min={1} max={5} step={0.5}
                         value={expRating}
                         onChange={(e) => setExpRating(Number(e.target.value))}
                       />
@@ -768,7 +761,7 @@ function RecommendationDetailContent() {
                                     size={14}
                                     className="fill-amber-400 text-amber-400"
                                   />
-                                  <span>{exp.rating}</span>
+                                  <span>{Number(exp.rating)}</span>
                                 </span>
                               </div>
                         
@@ -786,7 +779,7 @@ function RecommendationDetailContent() {
                               aria-label="Editar experiência"
                               onClick={() => {
                                 setEditingExpId(exp.id);
-                                setExpRating(exp.rating);
+                                setExpRating(Number(exp.rating));
                                 setExpComment(exp.comment ?? "");
                                 setExpPlaceId(exp.place?.id ?? "");
                               }}
@@ -803,45 +796,6 @@ function RecommendationDetailContent() {
                           )}
                         </div>
                       </div>
-
-                      {/* <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-3 min-w-0">
-                          <span className="h-10 w-10 rounded-full overflow-hidden bg-background ring-1 ring-black/5 flex items-center justify-center shrink-0">
-                            {exp.author.avatarUrl ? (
-                              <img src={exp.author.avatarUrl} alt="" className="h-full w-full object-cover" />
-                            ) : (
-                              <User size={18} className="text-neutral" />
-                            )}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center justify-start gap-1 text-sm font-medium text-text truncate">{exp.author.name} · <Star size={14}/> {exp.rating} </div>
-                            <button
-                              aria-label="Editar experiência"
-                              onClick={() => {
-                                setEditingExpId(exp.id);
-                                setExpRating(exp.rating);
-                                setExpComment(exp.comment ?? "");
-                                setExpPlaceId(exp.place?.id ?? "");
-                              }}
-                              className="text-neutral"
-                            >
-                              <Pencil size={13} />
-                            </button>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-3 shrink-0 pt-1">
-                          {exp.place && (
-                            <button
-                              onClick={() => router.push(`/locais/${exp.place!.id}`)}
-                              className="text-xs text-primary-accent"
-                            >
-                              {exp.place.name}
-                            </button>
-                          )}
-                          
-                        </div>
-                      </div>
-                      {exp.comment && <p className="text-text mt-2 pl-[52px]">{exp.comment}</p>} */}
                     </>
                   )}
                  </li>
@@ -853,7 +807,7 @@ function RecommendationDetailContent() {
               </button>
             ) : (
               <div className="mt-3 flex flex-col gap-2">
-                <input type="range" min={1} max={5} value={expRating} onChange={(e) => setExpRating(Number(e.target.value))} />
+                <input type="range" min={1} max={5} step={0.5} value={expRating} onChange={(e) => setExpRating(Number(e.target.value))} />
                 <span className="text-sm text-center">★ {expRating}</span>
                 <textarea value={expComment} onChange={(e) => setExpComment(e.target.value)} placeholder="Comentário (opcional)" className="rounded-xl bg-surface px-4 py-2 text-sm" />
                 {rec.places.length > 0 && (

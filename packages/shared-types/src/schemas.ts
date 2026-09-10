@@ -16,7 +16,6 @@ export type CreateRecommendationInput = z.infer<typeof createRecommendationSchem
 
 export const setVerdictSchema = z.object({
   verdict: z.enum(Verdict),
-  rating: z.number().min(1).max(5),
 });
 export type SetVerdictInput = z.infer<typeof setVerdictSchema>;
 
@@ -42,7 +41,7 @@ export type AddPurchaseLinkInput = z.infer<typeof addPurchaseLinkSchema>;
 
 export const addExperienceSchema = z.object({
   placeId: z.string().cuid().optional(),
-  rating: z.number().int().min(1).max(5),
+  rating: z.number().min(1).max(5).multipleOf(0.5),
   comment: z.string().max(1000).optional(),
 });
 export type AddExperienceInput = z.infer<typeof addExperienceSchema>;

@@ -21,7 +21,7 @@ export interface RecommendationDetail {
   purchaseLinks: Array<{ id: string; label: string; url: string; kind: string }>;
   experiences: Array<{
     id: string;
-    rating: number;
+    rating: string; // Decimal serializado — usar Number(exp.rating) para exibir/editar
     comment: string | null;
     visitedAt: string;
     author: { id: string; name: string; avatarUrl: string | null };

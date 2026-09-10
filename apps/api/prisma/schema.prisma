@@ -258,7 +258,7 @@ model Experience {
   recommendationId String         @map("recommendation_id")
   placeId          String?        @map("place_id")
   authorId         String         @map("author_id")
-  rating           Int
+  rating           Decimal        @db.Decimal(2,1)
   comment          String?
   visitedAt        DateTime       @default(now()) @map("visited_at")
   author           User           @relation(fields: [authorId], references: [id], onDelete: NoAction, onUpdate: NoAction)

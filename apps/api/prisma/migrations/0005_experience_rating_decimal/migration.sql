@@ -1,0 +1,1 @@
+ALTER TABLE "experience" ALTER COLUMN "rating" TYPE DECIMAL(2,1) USING "rating"::decimal(2,1);

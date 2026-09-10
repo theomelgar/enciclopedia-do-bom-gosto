@@ -262,7 +262,6 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
       where: { id },
       data: {
         verdict: dto.verdict,
-        rating: dto.rating,
         status: "EXPERIENCED",
         firstExperiencedAt: new Date(),
         lastExperiencedAt: new Date(),
