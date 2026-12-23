@@ -12,6 +12,7 @@ import { ExperiencesModule } from "./experiences/experiences.module";
 import { StorageModule } from "./storage/storage.module";
 import { ImportModule } from "./import/import.module";
 import { PhotosModule } from "./photos/photos.module";
+import { HealthModule } from "./health/health.module";
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { PhotosModule } from "./photos/photos.module";
     StorageModule,
     PhotosModule,
     ImportModule,
+    HealthModule,
   ],
 })
 export class AppModule {}
