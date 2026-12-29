@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase-client";
 import { useSpaceMembers } from "@/hooks/use-space-members";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User, KeyRound, Copy, CalendarRange } from "lucide-react";
+import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User, KeyRound, Copy } from "lucide-react";
 import Link from "next/link";
 import { useApiTokens, useCreateApiToken, useRevokeApiToken } from "@/hooks/use-api-tokens";
 import {
@@ -78,8 +78,10 @@ export default function PerfilPage() {
         {/* Perfil como ambiente de configuração (Theo, 2026-12-29 às
             20:04: "Você vai ter que criar então um perfil, um ambiente de
             configuração, certo?"): seções escritas e claras — conta e
-            foto, espaço e membros, retrospectiva, sugestões da época,
-            acesso para agentes, segurança e aparência. */}
+            foto, espaço e membros, sugestões da época, acesso para
+            agentes, segurança e aparência. Retrospectiva não mora aqui
+            (correção dele às 20:04): ela aparece na Home, só em dezembro,
+            como primeiro bloco. */}
         <p className="mt-1 text-sm text-neutral">
           Sua conta e as configurações da enciclopédia, num lugar só.
         </p>
@@ -166,18 +168,6 @@ export default function PerfilPage() {
             </li>
           ))}
         </ul>
-      </section>
-      <section>
-        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Retrospectiva</h2>
-        <p className="mb-3 text-sm text-neutral">
-          Seu ano em números calmos, mês a mês, só com os dados do seu espaço.
-        </p>
-        <Link
-          href="/retrospectiva"
-          className="flex min-h-11 items-center gap-2 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-primary-accent"
-        >
-          <CalendarRange size={16} aria-hidden="true" /> Ver a retrospectiva do ano
-        </Link>
       </section>
       <section>
         <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Sugestões da época</h2>

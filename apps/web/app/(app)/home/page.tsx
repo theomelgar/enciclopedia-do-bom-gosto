@@ -107,6 +107,31 @@ export default function HomePage() {
          />
       </header>
 
+      {/* Retrospectiva na Home só em dezembro, primeiro bloco antes da
+          sugestão do dia (Theo, 2026-12-29 às 20:04: "A retrospectiva
+          não é para ficar largada também lá dentro do perfil. Perfil é
+          uma área que a pessoa acessa as configurações que ela precisa
+          acessar." — retrospectiva "Na home" "Aparecendo apenas em
+          dezembro", "como primeira opção antes de sugestão do dia."). */}
+      {currentMonth === 11 && (
+        <section aria-labelledby="home-retrospectiva">
+          <Link
+            href="/retrospectiva"
+            className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-primary px-5 py-4 text-white shadow-md active:scale-[0.99]"
+          >
+            <span>
+              <span id="home-retrospectiva" className="block font-display text-lg">
+                Retrospectiva {currentYear}
+              </span>
+              <span className="block text-sm text-white/85">
+                Seu ano na enciclopédia, mês a mês.
+              </span>
+            </span>
+            <span aria-hidden="true" className="text-xl">→</span>
+          </Link>
+        </section>
+      )}
+
       {/* Sugerido do dia — peça de destaque, único item determinístico (INV-010) */}
       {suggestionsLoading && (<div role="status" aria-label="Carregando sugestão do dia"><Skeleton className="h-40 w-full rounded-2xl" /></div>)}
       {!suggestionsLoading && suggestions && suggestions.length > 0 && (
@@ -291,9 +316,6 @@ export default function HomePage() {
             Ver tudo na Busca <span aria-hidden="true">→</span>
           </Link>
         )}
-        <Link href="/retrospectiva" className="flex min-h-11 items-center justify-center text-sm font-medium text-primary-accent">
-          Retrospectiva do ano <span aria-hidden="true">→</span>
-        </Link>
       </section>
 
     </main>
