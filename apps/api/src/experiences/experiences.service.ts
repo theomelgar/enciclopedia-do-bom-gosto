@@ -35,7 +35,7 @@ export class ExperiencesService {
     });
   }
 
-  async update(spaceId: string, id: string, dto: { rating?: number; comment?: string; placeId?: string | null }) {
+  async update(spaceId: string, id: string, dto: { rating?: number; comment?: string; placeId?: string | null; visitedAt?: Date | string }) {
     return this.prisma.$transaction(async (tx) => {
       const existing = await tx.experience.findFirstOrThrow({ where: { id, recommendation: { spaceId } } });
       const exp = await tx.experience.update({
@@ -43,6 +43,7 @@ export class ExperiencesService {
         data: {
           rating: dto.rating,
           comment: dto.comment,
+          visitedAt: dto.visitedAt ? new Date(dto.visitedAt) : undefined,
           place: dto.placeId === null ? { disconnect: true } : dto.placeId ? { connect: { id: dto.placeId } } : undefined,
         },
       });

@@ -102,6 +102,28 @@ function RecommendationDetailContent() {
   const [expComment, setExpComment] = useState("");
   const [expPlaceId, setExpPlaceId] = useState<string>("");
   const [editingExpId, setEditingExpId] = useState<string | null>(null);
+  // Data da experiência (cobrança de Theo em 2026-12-29 às 19:37:
+  // "Você não colocou as datas nas experiências."). Padrão hoje,
+  // editável, nunca obrigatória — cadastro em menos de um minuto e
+  // observabilidade temporal para sugestões sazonais/retrospectiva.
+  const todayInputValue = () => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  };
+  const dateInputValue = (iso: string) => {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const formatVisitedAt = (iso: string) =>
+    new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric" }).format(
+      new Date(iso),
+    );
+  // Meio-dia local: a data escolhida não escorrega de dia por fuso.
+  const visitedAtIso = (inputValue: string) =>
+    inputValue ? new Date(`${inputValue}T12:00:00`).toISOString() : undefined;
+  const [expDate, setExpDate] = useState<string>(todayInputValue);
 
   // --- Place ---
   const [showPlaceForm, setShowPlaceForm] = useState(false);
@@ -825,6 +847,16 @@ function RecommendationDetailContent() {
                         placeholder="Comentário (opcional)"
                         className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm"
                       />
+                      <label className="flex flex-col gap-1 text-sm text-neutral">
+                        Data da experiência
+                        <input
+                          type="date"
+                          value={expDate}
+                          max={todayInputValue()}
+                          onChange={(e) => setExpDate(e.target.value)}
+                          className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm text-text"
+                        />
+                      </label>
                       {rec.places.length > 0 && (
                         <select
                           aria-label="Onde foi a experiência"
@@ -843,7 +875,7 @@ function RecommendationDetailContent() {
                           disabled={updateExperience.isPending}
                           onClick={() =>
                             updateExperience.mutate(
-                              { expId: exp.id, rating: expRating, comment: expComment || undefined, placeId: expPlaceId || null },
+                              { expId: exp.id, rating: expRating, comment: expComment || undefined, placeId: expPlaceId || null, visitedAt: visitedAtIso(expDate) },
                               { onSuccess: () => setEditingExpId(null) },
                             )
                           }
@@ -879,6 +911,9 @@ function RecommendationDetailContent() {
                                 </span>
                               </div>
                         
+                              <time dateTime={exp.visitedAt} className="mt-0.5 block text-xs text-neutral">
+                                {formatVisitedAt(exp.visitedAt)}
+                              </time>
                               {exp.place && (
                                 <button
                                   type="button"
@@ -898,6 +933,7 @@ function RecommendationDetailContent() {
                                 setExpRating(Number(exp.rating));
                                 setExpComment(exp.comment ?? "");
                                 setExpPlaceId(exp.place?.id ?? "");
+                                setExpDate(dateInputValue(exp.visitedAt));
                               }}
                               className="inline-flex h-11 w-11 shrink-0 items-center justify-center -mr-2 rounded-md text-neutral hover:text-text hover:bg-background transition-colors"
                             >
@@ -918,7 +954,7 @@ function RecommendationDetailContent() {
                ))}
              </ul>
             {!showExpForm ? (
-              <button type="button" aria-expanded={showExpForm} onClick={() => setShowExpForm(true)} className="mt-3 min-h-11 text-sm text-primary-accent">
+              <button type="button" aria-expanded={showExpForm} onClick={() => { setExpDate(todayInputValue()); setShowExpForm(true); }} className="mt-3 min-h-11 text-sm text-primary-accent">
                  + nova experiência
               </button>
             ) : (
@@ -926,6 +962,16 @@ function RecommendationDetailContent() {
                 <input aria-label="Nota da experiência" aria-valuetext={`${String(expRating).replace(".", ",")} de 5`} type="range" min={1} max={5} step={0.5} value={expRating} onChange={(e) => setExpRating(Number(e.target.value))} />
                 <span aria-hidden="true" className="text-sm text-center">★ {expRating}</span>
                 <textarea aria-label="Comentário da experiência" value={expComment} onChange={(e) => setExpComment(e.target.value)} placeholder="Comentário (opcional)" className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-2 text-sm" />
+                <label className="flex flex-col gap-1 text-sm text-neutral">
+                  Data da experiência
+                  <input
+                    type="date"
+                    value={expDate}
+                    max={todayInputValue()}
+                    onChange={(e) => setExpDate(e.target.value)}
+                    className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-2 text-sm text-text"
+                  />
+                </label>
                 {rec.places.length > 0 && (
                   <select
                     aria-label="Onde foi a experiência"
@@ -946,7 +992,7 @@ function RecommendationDetailContent() {
                   aria-busy={addExperience.isPending || undefined}
                   onClick={() =>
                     addExperience.mutate(
-                      { rating: expRating, comment: expComment || undefined, placeId: expPlaceId || undefined },
+                      { rating: expRating, comment: expComment || undefined, placeId: expPlaceId || undefined, visitedAt: visitedAtIso(expDate) },
                       { onSuccess: () => { setShowExpForm(false); setExpComment(""); setExpPlaceId(""); } },
                     )
                   }

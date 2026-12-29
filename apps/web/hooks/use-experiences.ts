@@ -6,7 +6,7 @@ import { apiClient } from "@/lib/api-client";
 export function useAddExperience(recommendationId: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (dto: { rating: number; comment?: string; placeId?: string }) =>
+    mutationFn: (dto: { rating: number; comment?: string; placeId?: string; visitedAt?: string }) =>
       apiClient.post(`/recommendations/${recommendationId}/experiences`, dto),
     onSuccess: (_data, variables) => {
       qc.invalidateQueries({ queryKey: ["recommendations", recommendationId] });
@@ -20,11 +20,12 @@ export function useAddExperience(recommendationId: string) {
 export function useUpdateExperience(recommendationId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (dto: { expId: string; rating: number; comment?: string; placeId?: string | null }) =>
+    mutationFn: (dto: { expId: string; rating: number; comment?: string; placeId?: string | null; visitedAt?: string }) =>
       apiClient.patch(`/recommendations/${recommendationId}/experiences/${dto.expId}`, {
         rating: dto.rating,
         comment: dto.comment,
         placeId: dto.placeId,
+        visitedAt: dto.visitedAt,
       }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["recommendations", recommendationId] }),
   });

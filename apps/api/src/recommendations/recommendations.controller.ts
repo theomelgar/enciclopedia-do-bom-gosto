@@ -140,7 +140,8 @@ export class RecommendationsController {
 
   @Patch(":id/experiences/:expId")
   updateExperience(@Req() req: any, @Param("expId") expId: string, @Body() body: Partial<AddExperienceInput>) {
-    return this.experiencesService.update(req.spaceId, expId, body);
+    const dto = addExperienceSchema.partial().parse(body);
+    return this.experiencesService.update(req.spaceId, expId, dto);
   }
 
   @Delete(":id/photos/:photoId")

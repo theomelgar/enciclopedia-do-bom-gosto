@@ -43,6 +43,10 @@ export const addExperienceSchema = z.object({
   placeId: z.string().cuid().optional(),
   rating: z.number().min(1).max(5).multipleOf(0.5),
   comment: z.string().max(1000).optional(),
+  // Data da experiência (Theo em 2026-12-29: observabilidade temporal,
+  // sugestões sazonais e retrospectiva futura). Opcional: sem ela vale
+  // o padrão do banco, now() — cadastro continua em menos de um minuto.
+  visitedAt: z.coerce.date().optional(),
 });
 export type AddExperienceInput = z.infer<typeof addExperienceSchema>;
 
