@@ -5,7 +5,9 @@ import { supabase } from "@/lib/supabase-client";
 import { useSpaceMembers } from "@/hooks/use-space-members";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User } from "lucide-react";
+import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User, KeyRound, Copy, CalendarRange } from "lucide-react";
+import Link from "next/link";
+import { useApiTokens, useCreateApiToken, useRevokeApiToken } from "@/hooks/use-api-tokens";
 import { RowsSkeleton, Spinner } from "@/components/Skeleton";
 import { useMe } from "@/hooks/use-me";
 import { useRemoveAvatar, useUploadAvatar } from "@/hooks/use-profile";
@@ -26,6 +28,14 @@ export default function PerfilPage() {
   const [signingOut, setSigningOut] = useState(false);
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  // Acesso para agentes (ADR-006, Theo em 2026-12-29): leitura, 90 dias,
+  // último uso visível aqui. Token em claro só aparece na criação.
+  const { data: apiTokens } = useApiTokens();
+  const createApiToken = useCreateApiToken();
+  const revokeApiToken = useRevokeApiToken();
+  const [tokenName, setTokenName] = useState("");
+  const [newToken, setNewToken] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
   useEffect(() => setMounted(true), []);
 
   async function handleSignOut() {
@@ -131,6 +141,102 @@ export default function PerfilPage() {
               )}
             </li>
           ))}
+        </ul>
+      </section>
+      <section>
+        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Retrospectiva</h2>
+        <Link
+          href="/retrospectiva"
+          className="flex min-h-11 items-center gap-2 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-primary-accent"
+        >
+          <CalendarRange size={16} aria-hidden="true" /> Ver a retrospectiva do ano
+        </Link>
+      </section>
+      <section>
+        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Acesso para agentes</h2>
+        <p className="mb-3 text-sm text-neutral">
+          Um token para um agente ler sua enciclopédia, sem escrever nada.
+          Vale por 90 dias, até 60 consultas por minuto, e pode ser revogado
+          quando quiser.
+        </p>
+        {newToken && (
+          <div role="status" className="mb-3 flex flex-col gap-2 rounded-xl bg-surface px-4 py-3">
+            <p className="text-sm text-text">
+              Guarde agora: este token só aparece esta vez.
+            </p>
+            <code className="break-all rounded-lg bg-background px-3 py-2 text-xs text-text">{newToken}</code>
+            <button
+              type="button"
+              onClick={async () => {
+                await navigator.clipboard.writeText(newToken).catch(() => undefined);
+                setCopied(true);
+              }}
+              className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-primary px-4 text-sm font-medium text-white"
+            >
+              <Copy size={15} aria-hidden="true" /> {copied ? "Copiado" : "Copiar token"}
+            </button>
+          </div>
+        )}
+        <div className="mb-3 flex gap-2">
+          <input
+            aria-label="Nome do token de agente"
+            value={tokenName}
+            onChange={(e) => setTokenName(e.target.value)}
+            placeholder="Nome, ex.: Labubu"
+            className="min-h-11 flex-1 rounded-xl border border-neutral/75 bg-surface px-4 text-sm text-text placeholder:text-neutral"
+          />
+          <button
+            type="button"
+            disabled={createApiToken.isPending}
+            onClick={() =>
+              createApiToken.mutate(tokenName.trim() || "Agente", {
+                onSuccess: (created) => {
+                  setNewToken(created.token);
+                  setCopied(false);
+                  setTokenName("");
+                },
+              })
+            }
+            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-white disabled:opacity-60"
+          >
+            <KeyRound size={15} aria-hidden="true" />
+            {createApiToken.isPending ? "Gerando…" : "Gerar token"}
+          </button>
+        </div>
+        <ul className="flex flex-col gap-1">
+          {(apiTokens ?? []).map((t) => {
+            const expired = new Date(t.expiresAt) < new Date();
+            const status = t.revokedAt ? "revogado" : expired ? "expirado" : "ativo";
+            return (
+              <li key={t.id} className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="truncate text-text">
+                    {t.name} <span className="text-neutral">({t.prefix}…)</span>
+                  </p>
+                  <p className="text-xs text-neutral">
+                    {status} · leitura ·{" "}
+                    {t.revokedAt
+                      ? `revogado em ${new Date(t.revokedAt).toLocaleDateString("pt-BR")}`
+                      : `vale até ${new Date(t.expiresAt).toLocaleDateString("pt-BR")}`}
+                    {" · "}
+                    {t.lastUsedAt
+                      ? `último uso em ${new Date(t.lastUsedAt).toLocaleString("pt-BR")}`
+                      : "nunca usado"}
+                  </p>
+                </div>
+                {!t.revokedAt && !expired && (
+                  <button
+                    type="button"
+                    disabled={revokeApiToken.isPending}
+                    onClick={() => revokeApiToken.mutate(t.id)}
+                    className="min-h-11 shrink-0 rounded-full border border-destructive px-4 text-sm font-medium text-destructive disabled:opacity-60"
+                  >
+                    Revogar
+                  </button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
       <section>
