@@ -5,7 +5,7 @@ import { useState, Suspense } from "react";
 import { useRecommendations } from "@/hooks/use-recommendations";
 import { ErrorState } from "@/components/ErrorState";
 import { RecommendationCard } from "@/components/RecommendationCard";
-import { RecommendationCardsSkeleton } from "@/components/Skeleton";
+import { RecommendationCardsSkeleton, Skeleton } from "@/components/Skeleton";
 import { useRecommendationCategories } from "@/hooks/use-categories";
 
 function BuscaContent() {
@@ -15,10 +15,10 @@ function BuscaContent() {
   const [categoryId, setCategoryId] = useState<string | undefined>(
     searchParams.get("categoryId") ?? undefined,
   );
-  const { data: categories } = useRecommendationCategories("");
+  const { data: categories, isLoading: categoriesLoading } = useRecommendationCategories("");
   const [q, setQ] = useState(searchParams.get("q") ?? "");
 
-  const { data, isLoading, error, refetch } = useRecommendations({ q, collectionId, categoryId, limit: 20 });
+  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useRecommendations({ q, collectionId, categoryId, limit: 20 });
 
   return (
     <main className="min-h-screen p-4 flex flex-col gap-4">
@@ -33,6 +33,15 @@ function BuscaContent() {
           autoFocus
         />
       </header>
+        {/* Filtro estável: reserva a altura dos chips enquanto as categorias
+            carregam, sem empurrar os resultados quando elas chegam. */}
+        {categoriesLoading && (
+          <div role="status" aria-label="Carregando categorias" className="flex gap-2 overflow-hidden -mx-4 px-4 pb-1">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-11 w-24 shrink-0 rounded-full" />
+            ))}
+          </div>
+        )}
         {categories && categories.length > 0 && (
         <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1">
           <button
@@ -63,13 +72,19 @@ function BuscaContent() {
           })}
         </div>
       )}
-      {isLoading && <RecommendationCardsSkeleton />}
-      {error && <ErrorState onRetry={() => refetch()} />}
-        {!isLoading && data?.items.length === 0 && (
+      {/* Só os resultados carregam: skeleton apenas no frio; ao digitar ou
+          trocar o filtro, os resultados anteriores ficam (levemente
+          esmaecidos) até os novos chegarem. */}
+      {isLoading && !data && <RecommendationCardsSkeleton />}
+      {error && !data && <ErrorState onRetry={() => refetch()} />}
+        {!isFetching && data?.items.length === 0 && (
         <p className="text-neutral text-sm">Nada encontrado.</p>
       )}
 
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      <ul
+        aria-busy={isFetching}
+        className={`grid grid-cols-2 gap-3 sm:grid-cols-3 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+      >
         {data?.items.map((rec) => (
           <li key={rec.id}>
             <RecommendationCard recommendation={rec} href={`/recomendacoes/${rec.id}`} />
@@ -82,7 +97,14 @@ function BuscaContent() {
 
 export default function BuscaPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen p-4"><RecommendationCardsSkeleton /></main>}>
+    <Suspense
+      fallback={
+        <main className="min-h-screen p-4 flex flex-col gap-4">
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <RecommendationCardsSkeleton />
+        </main>
+      }
+    >
       <BuscaContent />
     </Suspense>
   );

@@ -19,8 +19,17 @@ import { Pencil, Trash2, Check, X, Plus } from "lucide-react";
 export default function ColecaoDetailPage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data: all } = useCollections();
-  const { data: collection, isLoading, error, refetch } = useCollection(id);
+  const { data: all, isLoading: collectionsLoading } = useCollections();
+  const {
+    data: collection,
+    isLoading,
+    isPlaceholderData,
+    error,
+    refetch,
+  } = useCollection(id);
+  // Loading granular: nome/capa podem vir da lista já lida (placeholder);
+  // só o conteúdo espera o detalhe. Ações só com o dado real em mãos.
+  const ready = !!collection && !isPlaceholderData;
   const updateCollection = useUpdateCollection(id);
   const deleteCollection = useDeleteCollection();
 
@@ -29,7 +38,7 @@ export default function ColecaoDetailPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [addQuery, setAddQuery] = useState("");
-  const { data: searchResults } = useRecommendations({ q: addQuery, limit: 10 });
+  const { data: searchResults, isFetching: searchFetching } = useRecommendations({ q: addQuery, limit: 10 });
   const addRecommendation = useAddRecommendationToCollection(id);
 
   function startEdit() {
@@ -44,20 +53,6 @@ export default function ColecaoDetailPage() {
 
   function handleDelete() {
     deleteCollection.mutate(id, { onSuccess: () => router.push("/colecoes") });
-  }
-
-  if (isLoading) return (
-    <div className="min-h-screen bg-background p-4 flex flex-col gap-4">
-      <Skeleton className="h-8 w-1/2" />
-      <RecommendationCardsSkeleton />
-    </div>
-  );
-  if (error || !collection) {
-    return (
-      <div className="p-4">
-        <ErrorState message="Não achei essa coleção." onRetry={() => refetch()} />
-      </div>
-    );
   }
 
   // coleção atual sempre primeiro no scroll — nunca perder de vista onde você está
@@ -86,19 +81,33 @@ export default function ColecaoDetailPage() {
           </div>
         ) : (
           <>
-            <h1 className="flex-1 font-serif text-xl text-text truncate">{collection.name}</h1>
-            <button onClick={startEdit} aria-label="Editar nome" className="text-neutral">
-              <Pencil size={16} />
-            </button>
-            <button onClick={() => setConfirmDelete(true)} aria-label="Excluir coleção" className="text-destructive">
-              <Trash2 size={16} />
-            </button>
+            {collection ? (
+              <h1 className="flex-1 font-serif text-xl text-text truncate">{collection.name}</h1>
+            ) : (
+              <Skeleton className="h-7 flex-1" />
+            )}
+            {ready && (
+              <>
+                <button onClick={startEdit} aria-label="Editar nome" className="text-neutral">
+                  <Pencil size={16} />
+                </button>
+                <button onClick={() => setConfirmDelete(true)} aria-label="Excluir coleção" className="text-destructive">
+                  <Trash2 size={16} />
+                </button>
+              </>
+            )}
           </>
         )}
       </header>
 
-      {/* scroll lateral de todas as coleções — a atual sempre em 1º */}
+      {/* scroll lateral de todas as coleções — a atual sempre em 1º.
+          Filtro estável: vindo da lista, os chips já estão lidos e não
+          voltam a skeleton enquanto o conteúdo carrega. */}
       <div className="flex gap-3 overflow-x-auto px-4 pb-4">
+        {collectionsLoading &&
+          Array.from({ length: 4 }).map((_, i) => (
+            <Skeleton key={i} className="h-8 w-24 shrink-0 rounded-full" />
+          ))}
         {orderedCollections.map((c) => (
           <Link
             key={c.id}
@@ -112,30 +121,38 @@ export default function ColecaoDetailPage() {
         ))}
       </div>
 
-      {/* recommendations vinculadas — 1º slot é sempre o tile grande de adicionar */}
-      <div className="flex flex-col gap-2 px-4">
+      {/* recommendations vinculadas — 1º slot é sempre o tile grande de adicionar.
+          Só esta parte carrega: cabeçalho e chips acima ficam estáveis. */}
+      <div className="flex flex-col gap-2 px-4" aria-busy={isLoading}>
         <button
           onClick={() => setShowAdd(true)}
-          className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral/30 py-6 text-primary-accent text-sm font-medium active:scale-[0.98] transition-transform"
+          disabled={!ready}
+          className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral/30 py-6 text-primary-accent text-sm font-medium active:scale-[0.98] transition-transform disabled:opacity-50"
         >
           <Plus size={20} /> Adicionar recomendação
         </button>
 
-        {collection.recommendations.length === 0 && (
+        {error && !ready && (
+          <ErrorState message="Não achei essa coleção." onRetry={() => refetch()} />
+        )}
+        {isLoading && <RecommendationCardsSkeleton />}
+        {ready && collection.recommendations.length === 0 && (
           <p className="text-sm text-neutral text-center py-2">Nenhuma recomendação nesta coleção ainda.</p>
         )}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {collection.recommendations.map(({ recommendation: r }) => (
-            <RecommendationCard
-              key={r.id}
-              recommendation={r}
-              href={`/recomendacoes/${r.id}?fromCollectionName=${encodeURIComponent(collection.name)}`}
-            />
-          ))}
-        </div>
+        {ready && (
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {collection.recommendations.map(({ recommendation: r }) => (
+              <RecommendationCard
+                key={r.id}
+                recommendation={r}
+                href={`/recomendacoes/${r.id}?fromCollectionName=${encodeURIComponent(collection.name)}`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      {showAdd && (
+      {showAdd && ready && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center bg-black/40">
           <div className="w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-5 flex flex-col gap-3 max-h-[80vh]">
             <header className="flex items-center justify-between">
@@ -165,7 +182,7 @@ export default function ColecaoDetailPage() {
                     </button>
                   </li>
                 ))}
-              {addQuery && searchResults?.items.length === 0 && (
+              {addQuery && !searchFetching && searchResults?.items.length === 0 && (
                 <li className="text-neutral text-sm px-3 py-2">Nada encontrado.</li>
               )}
             </ul>
