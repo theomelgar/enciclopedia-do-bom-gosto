@@ -2,16 +2,11 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { useState, Suspense } from "react";
-import Link from "next/link";
 import { useRecommendations } from "@/hooks/use-recommendations";
 import { ErrorState } from "@/components/ErrorState";
+import { RecommendationCard } from "@/components/RecommendationCard";
+import { RecommendationCardsSkeleton } from "@/components/Skeleton";
 import { useRecommendationCategories } from "@/hooks/use-categories";
-
-const VERDICT_ICON: Record<string, string> = {
-  NOT_RECOMMEND: "❌",
-  EMERGENCY_ONLY: "⚠️",
-  RECOMMEND: "✅",
-};
 
 function BuscaContent() {
   const searchParams = useSearchParams();
@@ -23,7 +18,7 @@ function BuscaContent() {
   const { data: categories } = useRecommendationCategories("");
   const [q, setQ] = useState(searchParams.get("q") ?? "");
 
-  const { data, isLoading, error, refetch } = useRecommendations({ q, collectionId, limit: 20 });
+  const { data, isLoading, error, refetch } = useRecommendations({ q, collectionId, categoryId, limit: 20 });
 
   return (
     <main className="min-h-screen p-4 flex flex-col gap-4">
@@ -68,22 +63,16 @@ function BuscaContent() {
           })}
         </div>
       )}
-      {isLoading && <p className="text-neutral text-sm">Carregando...</p>}
+      {isLoading && <RecommendationCardsSkeleton />}
       {error && <ErrorState onRetry={() => refetch()} />}
         {!isLoading && data?.items.length === 0 && (
         <p className="text-neutral text-sm">Nada encontrado.</p>
       )}
 
-      <ul className="flex flex-col gap-2">
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {data?.items.map((rec) => (
           <li key={rec.id}>
-            <Link
-              href={`/recomendacoes/${rec.id}`}
-              className="rounded-xl bg-surface px-4 py-3 flex justify-between"
-            >
-              <span>{rec.name}</span>
-              {rec.verdict && <span>{VERDICT_ICON[rec.verdict]}</span>}
-            </Link>
+            <RecommendationCard recommendation={rec} href={`/recomendacoes/${rec.id}`} />
           </li>
         ))}
       </ul>
@@ -93,7 +82,7 @@ function BuscaContent() {
 
 export default function BuscaPage() {
   return (
-    <Suspense fallback={<p className="p-4 text-neutral text-sm">Carregando...</p>}>
+    <Suspense fallback={<main className="min-h-screen p-4"><RecommendationCardsSkeleton /></main>}>
       <BuscaContent />
     </Suspense>
   );

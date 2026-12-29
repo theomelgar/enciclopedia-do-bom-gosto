@@ -9,6 +9,7 @@ interface RecommendationListItem {
   status: string;
   verdict: string | null;
   rating: string | null;
+  category: { name: string; icon: string | null } | null;
   photos: { id: string; url: string }[];
 }
 

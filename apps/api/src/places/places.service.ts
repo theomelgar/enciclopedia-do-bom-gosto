@@ -127,7 +127,12 @@ export class PlacesService {
         photos: true,
         recommendations: {
           include: {
-            recommendation: { include: { photos: { take: 1 } } },
+            recommendation: {
+              include: {
+                photos: { take: 1 },
+                category: { select: { name: true, icon: true } },
+              },
+            },
           },
         },
         experiences: {

@@ -38,6 +38,8 @@ export interface PlaceDetail {
       name: string;
       status: "WANT_TO_TRY" | "EXPERIENCED" | "DISCARDED";
       verdict: "RECOMMEND" | "EMERGENCY_ONLY" | "NOT_RECOMMEND" | null;
+      rating: string | null;
+      category: { name: string; icon: string | null } | null;
       photos: { url: string }[];
     };
   }[];

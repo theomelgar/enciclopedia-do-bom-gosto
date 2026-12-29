@@ -47,7 +47,7 @@ export class CollectionsService {
         where: { id, spaceId },
         include: {
         recommendations: {
-          include: { recommendation: { include: { photos: { take: 1 } } } },
+          include: { recommendation: { include: { photos: { take: 1 }, category: { select: { name: true, icon: true } } } } },
         },
       },
     });
