@@ -68,6 +68,11 @@ export class RecommendationsController {
     return this.recommendationsService.dailySuggestions(req.spaceId);
   }
 
+  @Get("retrospective")
+  retrospective(@Req() req: any, @Query("year") year?: string) {
+    return this.recommendationsService.retrospective(req.spaceId, year ? Number(year) : undefined);
+  }
+
   @Get(":id")
   detail(@Req() req: any, @Param("id") id: string) {
     return this.recommendationsService.findById(req.spaceId, id);
@@ -140,7 +145,8 @@ export class RecommendationsController {
 
   @Patch(":id/experiences/:expId")
   updateExperience(@Req() req: any, @Param("expId") expId: string, @Body() body: Partial<AddExperienceInput>) {
-    return this.experiencesService.update(req.spaceId, expId, body);
+    const dto = addExperienceSchema.partial().parse(body);
+    return this.experiencesService.update(req.spaceId, expId, dto);
   }
 
   @Delete(":id/photos/:photoId")

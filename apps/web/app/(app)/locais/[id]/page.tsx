@@ -112,7 +112,7 @@ export default function PlacePage() {
             </button>
           )}
           <span aria-hidden="true" className="h-10 w-10 rounded-lg bg-surface flex items-center justify-center text-xl shrink-0">
-            {place?.category?.icon ?? "✨"}
+            <MapPin aria-hidden="true" size={20} className="text-primary-accent" />
           </span>
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-xl text-text truncate">{place?.name ?? "Local"}</h1>
@@ -126,19 +126,6 @@ export default function PlacePage() {
             onRetry={() => refetch()}
           />
         )}
-        {place && (
-          <PlaceLocationSection
-            placeName={place.name}
-            address={place.address}
-            neighborhood={place.neighborhood}
-            city={place.city}
-            state={place.state}
-            zipCode={place.zipCode}
-            latitude={place.latitude}
-            longitude={place.longitude}
-          />
-        )}
-
         <section className="flex flex-col gap-2" aria-busy={isLoading}>
           <h2 className="font-display text-base text-text">O que encontram aqui</h2>
 
@@ -149,10 +136,11 @@ export default function PlacePage() {
 
           {ready && (
             <ul aria-label={`Recomendações em ${place.name}`} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {place.recommendations.map(({ recommendation: rec }) => (
+              {place.recommendations.map(({ recommendation: rec, lastPrice }) => (
                 <li key={rec.id}>
                   <RecommendationCard
                     recommendation={rec}
+                    price={lastPrice}
                     onClick={() => router.push(`/recomendacoes/${rec.id}`)}
                   />
                 </li>
@@ -160,6 +148,23 @@ export default function PlacePage() {
             </ul>
           )}
         </section>
+
+        {/* Itens do lugar primeiro; localização e perto daqui depois
+            (Theo, 2026-12-29 às 19:52: quem abre um lugar quer ver antes
+            o que encontra nele, não o que tem perto). */}
+        {place && (
+          <PlaceLocationSection
+            placeId={place.id}
+            placeName={place.name}
+            address={place.address}
+            neighborhood={place.neighborhood}
+            city={place.city}
+            state={place.state}
+            zipCode={place.zipCode}
+            latitude={place.latitude}
+            longitude={place.longitude}
+          />
+        )}
 
         <div className="flex border-b border-neutral/20 -mx-4 px-4">
           <button

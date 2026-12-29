@@ -1,4 +1,4 @@
-import { Controller, Post, Get, Patch, Body, Req } from "@nestjs/common";
+import { Controller, Post, Get, Patch, Delete, Body, Param, Req } from "@nestjs/common";
 import { AuthService } from "./auth.service";
 import { Public } from "./public.decorator";
 import { updateProfileSchema } from "@ebg/shared-types";
@@ -30,6 +30,23 @@ export class AuthController {
     const dto = updateProfileSchema.parse(body);
 
     return this.authService.updateProfile(req.user.id, dto);
+  }
+
+  // ADR-006: acesso para agentes (leitura, 90 dias). Gerenciar token exige
+  // sessão humana — o guard recusa token de agente nestas rotas.
+  @Post("api-tokens")
+  createApiToken(@Req() req: any, @Body("name") name?: string) {
+    return this.authService.createApiToken(req.user.id, name);
+  }
+
+  @Get("api-tokens")
+  listApiTokens(@Req() req: any) {
+    return this.authService.listApiTokens(req.user.id);
+  }
+
+  @Delete("api-tokens/:id")
+  revokeApiToken(@Req() req: any, @Param("id") id: string) {
+    return this.authService.revokeApiToken(req.user.id, id);
   }
 
   @Get("me/avatar-url")

@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../prisma/prisma.service";
 import { cursorArgs, toCursorPage } from "../common/pagination";
@@ -114,7 +114,8 @@ export class PlacesService {
         ...cursorArgs(filters.cursor, take),
       });
       const page = toCursorPage(rows, take);
-      return { ...page, items: await Promise.all(page.items.map((r) => this.signPlaceRow(r))) };
+      const total = await this.prisma.place.count({ where });
+      return { ...page, total, items: await Promise.all(page.items.map((r) => this.signPlaceRow(r))) };
     }
 
     const rows = await this.prisma.place.findMany({
@@ -126,10 +127,70 @@ export class PlacesService {
       },
       ...cursorArgs(filters.cursor, take),
     });
-    return toCursorPage(rows, take);
+    // Totalizador da Busca (Theo, 2026-12-29 às 19:36).
+    const total = await this.prisma.place.count({ where });
+    return { ...toCursorPage(rows, take), total };
   }
 
-  create(spaceId: string, userId: string, dto: CreatePlaceInput) {
+  // Deduplicação com trava (decisão de Theo em 2026-12-29 às 19:52):
+  // impedir criar o mesmo local duas vezes, obrigando a usar o existente.
+  // A Regra de Ouro (similarity > 0.4 OU 100m OU telefone) continua sendo
+  // o critério de sugestão; a trava só fecha em sinal forte, para não
+  // barrar local legítimo distinto (ex.: outra filial da mesma rede):
+  //   - nome normalizado igual, sem coordenadas que separem (>500m libera);
+  //   - nome parecido (similarity > 0.4) a até 100m;
+  //   - telefone igual com nome parecido (similarity > 0.4).
+  // Nome parecido longe, ou perto com nome diferente (lojas no mesmo
+  // shopping), passa — continua só sugestão na tela.
+  private async assertNotDuplicate(spaceId: string, dto: CreatePlaceInput) {
+    const hasPoint = dto.latitude != null && dto.longitude != null;
+    const candidates = await this.prisma.$queryRaw<
+      Array<{
+        id: string;
+        name: string;
+        address: string | null;
+        score: number;
+        same_name: boolean;
+        distance_m: number | null;
+        same_phone: boolean;
+      }>
+    >(Prisma.sql`
+      SELECT id, name, address,
+        similarity(name, ${dto.name}) AS score,
+        lower(name) = lower(${dto.name}) AS same_name,
+        ${hasPoint
+          ? Prisma.sql`CASE WHEN geom IS NULL THEN NULL ELSE ST_Distance(geom, ST_SetSRID(ST_MakePoint(${dto.longitude}, ${dto.latitude}), 4326)::geography) END`
+          : Prisma.sql`NULL`} AS distance_m,
+        ${dto.phone ? Prisma.sql`(phone IS NOT NULL AND phone = ${dto.phone})` : Prisma.sql`false`} AS same_phone
+      FROM "place"
+      WHERE space_id = ${spaceId}
+        AND (similarity(name, ${dto.name}) > 0.4
+          OR lower(name) = lower(${dto.name})
+          ${dto.phone ? Prisma.sql`OR phone = ${dto.phone}` : Prisma.empty})
+      ORDER BY score DESC
+      LIMIT 10;
+    `);
+    // Sem extensão unaccent no banco: nome igual ignorando acento/caixa
+    // é conferido aqui, sobre os candidatos da Regra de Ouro.
+    const normalize = (v: string) =>
+      v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    const duplicate = candidates.find(
+      (c) =>
+        ((c.same_name || normalize(c.name) === normalize(dto.name)) &&
+          (c.distance_m === null || c.distance_m <= 500)) ||
+        (c.score > 0.4 && c.distance_m !== null && c.distance_m <= 100) ||
+        (c.same_phone && c.score > 0.4),
+    );
+    if (duplicate) {
+      throw new ConflictException({
+        message: `Já existe um local muito parecido: "${duplicate.name}"${duplicate.address ? ` (${duplicate.address})` : ""}. Use o local existente em vez de criar outro.`,
+        existingPlace: { id: duplicate.id, name: duplicate.name, address: duplicate.address },
+      });
+    }
+  }
+
+  async create(spaceId: string, userId: string, dto: CreatePlaceInput) {
+  await this.assertNotDuplicate(spaceId, dto);
   return this.prisma.$transaction(async (tx) => {
     const place = await tx.place.create({
       data: { spaceId, createdById: userId, updatedById: userId, ...dto },

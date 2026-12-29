@@ -18,19 +18,27 @@ import { useAddPurchaseLink } from "@/hooks/use-purchase-links";
 import { PlaceMap } from "@/components/PlaceMap";
 import { CategoryAutocomplete } from "../CategoryAutocomplete";
 import { useRecommendationCategories } from "@/hooks/use-categories";
-import { Search, Tag, Hash, MapPin, Globe2 } from "lucide-react";
+import { Search, Tag, Hash, MapPin, Globe2, CheckCircle2 } from "lucide-react";
 import { ImportCodeModal } from "@/components/ImportCodeModal";
 import { Dialog, DialogCloseButton } from "@/components/Dialog";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiClient, ApiError } from "@/lib/api-client";
 
 type Step = "search" | "create" | "keywords" | "source" | "place" | "link" | "done";
 
 interface QuickAddSheetProps {
   onClose: () => void;
+  // Estados vazios úteis (Theo, 2026-12-29 às 19:45): busca sem resultado
+  // abre já com o termo buscado; coleção vazia abre já vinculada, e a
+  // recomendação criada entra na coleção.
+  initialName?: string;
+  collectionId?: string;
 }
 
-export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
+export function QuickAddSheet({ onClose, initialName, collectionId }: QuickAddSheetProps) {
+  const queryClient = useQueryClient();
   const [step, setStep] = useState<Step>("search");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName ?? "");
   const [categoryName, setCategoryName] = useState("");
   const [keywordInput, setKeywordInput] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
@@ -42,6 +50,9 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
   const [manualAddress, setManualAddress] = useState("");  const [linkLabel, setLinkLabel] = useState("");
   const [linkUrl, setLinkUrl] = useState("");
   const [showImport, setShowImport] = useState(false);
+  // Trava de deduplicação (Theo, 2026-12-29 às 19:52): POST /places
+  // responde 409 com o local existente; o caminho é usar ele.
+  const [duplicatePlace, setDuplicatePlace] = useState<{ id: string; name: string; address?: string | null } | null>(null);
 
   const debouncedName = useDebounce(name);
   const dedup = useRecommendationDedup(debouncedName);
@@ -69,6 +80,18 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
     });
     setRecommendationId(rec.id);
     setRecommendationName(rec.name);
+    if (collectionId) {
+      // Nasceu de uma coleção vazia: entra nela na hora. Se o vínculo
+      // falhar, a recomendação existe do mesmo jeito e pode ser
+      // adicionada depois pelo tile da coleção.
+      try {
+        await apiClient.post(`/collections/${collectionId}/recommendations/${rec.id}`, {});
+        queryClient.invalidateQueries({ queryKey: ["collections", collectionId] });
+        queryClient.invalidateQueries({ queryKey: ["collections"] });
+      } catch {
+        // sem travar o cadastro por causa do vínculo
+      }
+    }
     setStep("source");
   }
 
@@ -78,14 +101,23 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
     }
 
   async function handleCreateAndLinkPlace() {
-    const place = await createPlace.mutateAsync({
-      name: placeName,
-      address: selectedAddress?.label ?? (manualAddress.trim() || undefined),
-      latitude: selectedAddress?.latitude,
-      longitude: selectedAddress?.longitude,
-    });
-    await linkPlace.mutateAsync({ placeId: place.id });
-    setStep("done");
+    setDuplicatePlace(null);
+    try {
+      const place = await createPlace.mutateAsync({
+        name: placeName,
+        address: selectedAddress?.label ?? (manualAddress.trim() || undefined),
+        latitude: selectedAddress?.latitude,
+        longitude: selectedAddress?.longitude,
+      });
+      await linkPlace.mutateAsync({ placeId: place.id });
+      setStep("done");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && e.existingPlace) {
+        setDuplicatePlace(e.existingPlace);
+      } else {
+        throw e;
+      }
+    }
   }
 
   async function handleAddLink() {
@@ -346,6 +378,22 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
                 ))}
               </div>
             )}
+            {duplicatePlace && (
+              <div role="alert" className="flex flex-col gap-2 rounded-xl bg-surface px-4 py-3">
+                <p className="text-sm text-text">
+                  Já existe um local muito parecido: <strong>{duplicatePlace.name}</strong>
+                  {duplicatePlace.address ? ` (${duplicatePlace.address})` : ""}. Use o existente
+                  em vez de criar outro.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => handleLinkExistingPlace(duplicatePlace.id)}
+                  className="min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-white"
+                >
+                  Usar {duplicatePlace.name}
+                </button>
+              </div>
+            )}
             <button
               disabled={placeName.trim().length < 1 || createPlace.isPending || linkPlace.isPending}
               onClick={handleCreateAndLinkPlace}
@@ -387,7 +435,7 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
 
         {step === "done" && (
           <div role="status" className="flex flex-col gap-4 items-center py-6">
-            <p aria-hidden="true" className="text-2xl">✅</p>
+            <CheckCircle2 aria-hidden="true" size={32} className="text-success" />
             <p className="text-text text-center">
               <strong>{recommendationName}</strong> registrada.
             </p>

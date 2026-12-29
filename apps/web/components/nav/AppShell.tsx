@@ -8,6 +8,7 @@ import { ProfileAvatarLink } from "./ProfileAvatarLink";
 import Link from "next/link";
 import { Sidebar } from "./Sidebar";
 import { usePathname } from "next/navigation";
+import { QUICK_ADD_EVENT, type QuickAddRequest } from "@/lib/quick-add";
 
 // UX_GUIDELINES.md v3 §Layout Desktop — max-w centralizado, aplicado 1x aqui, nunca ad-hoc por página.
 const DETAIL_ROUTES = [/^\/recomendacoes\/[^/]+$/, /^\/locais\/[^/]+$/, /^\/colecao\/[^/]+$/];
@@ -18,6 +19,18 @@ function resolveMaxWidth(pathname: string): string {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickAddRequest, setQuickAddRequest] = useState<QuickAddRequest>({});
+  // Estados vazios úteis (Theo, 2026-12-29 às 19:45): qualquer tela pode
+  // pedir o cadastro rápido já preenchido — busca sem resultado cria o
+  // item na hora, coleção vazia cria já dentro dela.
+  useEffect(() => {
+    function onQuickAdd(e: Event) {
+      setQuickAddRequest((e as CustomEvent<QuickAddRequest>).detail ?? {});
+      setQuickAddOpen(true);
+    }
+    window.addEventListener(QUICK_ADD_EVENT, onQuickAdd);
+    return () => window.removeEventListener(QUICK_ADD_EVENT, onQuickAdd);
+  }, []);
   const [nearbyOpen, setNearbyOpen] = useState(false);
   const pathname = usePathname();
   const maxWidthClass = resolveMaxWidth(pathname);
@@ -60,7 +73,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="md:flex">
-      <Sidebar onAddClick={() => setQuickAddOpen(true)} onNearbyClick={() => setNearbyOpen(true)} />
+      <Sidebar onAddClick={() => { setQuickAddRequest({}); setQuickAddOpen(true); }} onNearbyClick={() => setNearbyOpen(true)} />
 
       {/* padding compensa a BottomBar fixa (mobile) — some no desktop, onde a Sidebar já reserva espaço.
           84px = barra de 60px + protrusão do "+" elevado (~18px) + folga; é o
@@ -104,9 +117,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className={`${maxWidthClass} md:mx-auto`}>{children}</div>
       </div>
 
-      <BottomBar onAddClick={() => setQuickAddOpen(true)} onNearbyClick={() => setNearbyOpen(true)} />
+      <BottomBar onAddClick={() => { setQuickAddRequest({}); setQuickAddOpen(true); }} onNearbyClick={() => setNearbyOpen(true)} />
 
-      {quickAddOpen && <QuickAddSheet onClose={() => setQuickAddOpen(false)} />}
+      {quickAddOpen && (
+        <QuickAddSheet
+          onClose={() => setQuickAddOpen(false)}
+          initialName={quickAddRequest.initialName}
+          collectionId={quickAddRequest.collectionId}
+        />
+      )}
       {nearbyOpen && <NearbySheet onClose={() => setNearbyOpen(false)} />}
     </div>
   );

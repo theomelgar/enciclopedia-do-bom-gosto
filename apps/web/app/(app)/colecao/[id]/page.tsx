@@ -12,6 +12,8 @@ import {
   useAddRecommendationToCollection,
 } from "@/hooks/use-collections";
 import { ErrorState } from "@/components/ErrorState";
+import { EmptyState } from "@/components/EmptyState";
+import { openQuickAdd } from "@/lib/quick-add";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { RecommendationCardsSkeleton, Skeleton, Spinner } from "@/components/Skeleton";
 import { Pencil, Trash2, Check, X, Plus } from "lucide-react";
@@ -150,7 +152,15 @@ export default function ColecaoDetailPage() {
         )}
         {contentLoading && !error && <RecommendationCardsSkeleton />}
         {ready && collection.recommendations.length === 0 && (
-          <p className="text-sm text-neutral text-center py-2">Nenhuma recomendação nesta coleção ainda.</p>
+          // Estado vazio útil (Theo, 2026-12-29 às 19:45): coleção vazia
+          // convida a adicionar — existente ou nova já nascendo nela.
+          <EmptyState
+            message="Esta coleção ainda está vazia. O que entra primeiro?"
+            actionLabel="Adicionar recomendação"
+            onAction={() => setShowAdd(true)}
+            secondaryLabel="Criar uma nova nesta coleção"
+            onSecondary={() => openQuickAdd({ collectionId: id })}
+          />
         )}
         {ready && (
           <ul aria-label="Recomendações da coleção" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -203,7 +213,16 @@ export default function ColecaoDetailPage() {
                   </li>
                 ))}
               {addQuery && !searchFetching && searchResults?.items.length === 0 && (
-                <li className="text-neutral text-sm px-3 py-2">Nada encontrado.</li>
+                <li>
+                  <EmptyState
+                    message={`Nada encontrado para "${addQuery.trim()}". Quer criar agora, já nesta coleção?`}
+                    actionLabel={`Criar "${addQuery.trim()}"`}
+                    onAction={() => {
+                      setShowAdd(false);
+                      openQuickAdd({ initialName: addQuery.trim(), collectionId: id });
+                    }}
+                  />
+                </li>
               )}
             </ul>
         </Dialog>

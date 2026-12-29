@@ -74,7 +74,7 @@ async createShareCode(spaceId: string, recommendationId: string, userId: string)
 
     if (filters.q) {
       const ids = await this.searchService.searchIds(spaceId, filters.q);
-      if (ids.length === 0) return { items: [], nextCursor: null };
+      if (ids.length === 0) return { items: [], nextCursor: null, total: 0 };
 
       const rows = await this.prisma.recommendation.findMany({
         where: {
@@ -94,16 +94,22 @@ async createShareCode(spaceId: string, recommendationId: string, userId: string)
         },
       });
 
-      // Ordenação da Busca (decisão de Theo em 2026-12-29 às 19:20):
-      // Recentes / Melhores avaliados / Mais experimentados valem também
-      // com termo; sem sort explícito, mantém a relevância da busca.
-      // "Mais experimentados" = contagem de Experience (experiences_desc,
-      // já existia em resolveOrderBy para a lista sem termo).
+      // Ordenação da Busca (decisão de Theo em 2026-12-29 às 19:20,
+      // conjunto completo restaurado às 19:34): as cinco ordenações do
+      // seletor antigo — Recentes, Melhores avaliados, Piores avaliados,
+      // Mais experimentados e Menos experimentados — valem também com
+      // termo; sem sort explícito, mantém a relevância da busca.
+      // "Experimentados" = contagem de Experience. Sem nota (rating
+      // nulo) vai para o fim nas duas direções, como no resolveOrderBy.
       const rank = new Map(ids.map((id, i) => [id, i]));
       if (filters.sort === "rating_desc") {
         rows.sort((a, b) => Number(b.rating ?? -1) - Number(a.rating ?? -1) || rank.get(a.id)! - rank.get(b.id)!);
+      } else if (filters.sort === "rating_asc") {
+        rows.sort((a, b) => Number(a.rating ?? Number.POSITIVE_INFINITY) - Number(b.rating ?? Number.POSITIVE_INFINITY) || rank.get(a.id)! - rank.get(b.id)!);
       } else if (filters.sort === "experiences_desc") {
         rows.sort((a, b) => b._count.experiences - a._count.experiences || rank.get(a.id)! - rank.get(b.id)!);
+      } else if (filters.sort === "experiences_asc") {
+        rows.sort((a, b) => a._count.experiences - b._count.experiences || rank.get(a.id)! - rank.get(b.id)!);
       } else if (filters.sort === "recent") {
         rows.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || rank.get(a.id)! - rank.get(b.id)!);
       } else {
@@ -119,24 +125,32 @@ async createShareCode(spaceId: string, recommendationId: string, userId: string)
       return {
         items: await this.withSignedPhotos(pageRows.map(({ _count, ...rest }) => rest)),
         nextCursor: hasMore ? pageRows[pageRows.length - 1].id : null,
+        // Totalizador da Busca (pedido de Theo em 2026-12-29 às 19:36:
+        // "Para eu ter uma noção de quantos resultados trouxe.").
+        total: rows.length,
       };
     }
 
-    const rows = await this.prisma.recommendation.findMany({
-      where: {
-        spaceId,
-        status: filters.status as any,
-        ...(filters.collectionId && {
-          collections: { some: { collectionId: filters.collectionId } },
-        }),
-        ...(filters.categoryId && { categoryId: filters.categoryId }),
-      },
-      include: { places: { include: { place: true } }, photos: true, category: { select: { name: true, icon: true } } },
-      orderBy: this.resolveOrderBy(filters.sort),
-      ...cursorArgs(filters.cursor, take),
-    });
+    const where = {
+      spaceId,
+      status: filters.status as any,
+      ...(filters.collectionId && {
+        collections: { some: { collectionId: filters.collectionId } },
+      }),
+      ...(filters.categoryId && { categoryId: filters.categoryId }),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.recommendation.findMany({
+        where,
+        include: { places: { include: { place: true } }, photos: true, category: { select: { name: true, icon: true } } },
+        orderBy: this.resolveOrderBy(filters.sort),
+        ...cursorArgs(filters.cursor, take),
+      }),
+      // Totalizador da Busca (Theo, 2026-12-29 às 19:36).
+      this.prisma.recommendation.count({ where }),
+    ]);
     const page = toCursorPage(rows, take);
-    return { ...page, items: await this.withSignedPhotos(page.items) };
+    return { ...page, total, items: await this.withSignedPhotos(page.items) };
   }
   
   async create(spaceId: string, userId: string, dto: CreateRecommendationInput) {
@@ -279,9 +293,47 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
     });
   }
 
+  // Local sozinho não fica (decisão de Theo em 2026-12-29 às 19:48,
+  // depois de perguntar se o órfão podia ser útil: "o local ele herda,
+  // ele tem como principal fonte o endereço, vai ser um mapa e vai ter
+  // as experiências" dos itens — "pode excluir o local quando ele for
+  // sozinho"). Sem nenhuma Recommendation vinculada, o Place é apagado
+  // junto, foto do bucket inclusive; local ainda vinculado a outro item
+  // nunca é tocado. Experiências que apontavam para ele ficam, só sem o
+  // vínculo de local.
+  private async deleteOrphanPlaces(spaceId: string, placeIds: string[]) {
+    for (const placeId of [...new Set(placeIds)]) {
+      const links = await this.prisma.recommendationPlace.count({ where: { placeId } });
+      if (links > 0) continue;
+      const place = await this.prisma.place.findFirst({
+        where: { id: placeId, spaceId },
+        include: { photos: true },
+      });
+      if (!place) continue;
+      for (const photo of place.photos) {
+        try {
+          await this.storageService.deleteObject(photo.url);
+        } catch {
+          // objeto órfão no bucket não impede apagar o local
+        }
+      }
+      await this.prisma.$transaction([
+        this.prisma.photo.deleteMany({ where: { placeId } }),
+        this.prisma.experience.updateMany({ where: { placeId }, data: { placeId: null } }),
+        this.prisma.place.delete({ where: { id: placeId } }),
+      ]);
+    }
+  }
+
   async remove(spaceId: string, id: string) {
     await this.prisma.recommendation.findFirstOrThrow({ where: { id, spaceId } });
-    return this.prisma.recommendation.delete({ where: { id } });
+    const links = await this.prisma.recommendationPlace.findMany({
+      where: { recommendationId: id },
+      select: { placeId: true },
+    });
+    const deleted = await this.prisma.recommendation.delete({ where: { id } });
+    await this.deleteOrphanPlaces(spaceId, links.map((l) => l.placeId));
+    return deleted;
   }
 
   async setVerdict(spaceId: string, id: string, dto: SetVerdictInput) {
@@ -306,9 +358,11 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
     await this.prisma.recommendationPlace.findFirstOrThrow({
       where: { recommendationId, placeId, recommendation: { spaceId } },
     });
-    return this.prisma.recommendationPlace.delete({
+    const deleted = await this.prisma.recommendationPlace.delete({
       where: { recommendationId_placeId: { recommendationId, placeId } },
     });
+    await this.deleteOrphanPlaces(spaceId, [placeId]);
+    return deleted;
   }
 
   async addPriceEntry(spaceId: string, recommendationId: string, placeId: string, dto: AddPriceEntryInput) {
@@ -353,6 +407,75 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
         LIMIT 10;
       `,
     );
+  }
+
+  // Retrospectiva pessoal (Theo, 2026-12-29 às 19:01 desenho, 19:57
+  // "a retrospectiva você pode colocar sim já"; sazonalidade ficou de
+  // fora por decisão dele no mesmo dia): só dados do próprio Space, sem
+  // comparação com outras pessoas. Ano em números calmos, experiências
+  // mês a mês pelas datas, destaques e quero ir pendente como convite.
+  async retrospective(spaceId: string, year = new Date().getFullYear()) {
+    const from = new Date(Date.UTC(year, 0, 1));
+    const to = new Date(Date.UTC(year + 1, 0, 1));
+    const experiences = await this.prisma.experience.findMany({
+      where: { visitedAt: { gte: from, lt: to }, recommendation: { spaceId } },
+      orderBy: { visitedAt: "asc" },
+      include: {
+        recommendation: {
+          select: {
+            id: true, name: true, status: true, verdict: true, rating: true,
+            category: { select: { name: true, icon: true } },
+            photos: { select: { url: true }, take: 1 },
+          },
+        },
+        place: { select: { id: true, name: true } },
+      },
+    });
+    const signed = await signPaths(
+      this.storageService,
+      experiences.flatMap((e) => e.recommendation.photos.map((ph) => ph.url)),
+    );
+    const wantPending = await this.prisma.recommendation.findMany({
+      where: { spaceId, status: "WANT_TO_TRY" },
+      orderBy: { createdAt: "desc" },
+      take: 12,
+      select: {
+        id: true, name: true, status: true, verdict: true, rating: true,
+        category: { select: { name: true, icon: true } },
+        photos: { select: { url: true }, take: 1 },
+      },
+    });
+    const signedWant = await signPaths(
+      this.storageService,
+      wantPending.flatMap((r) => r.photos.map((ph) => ph.url)),
+    );
+    const ratings = experiences.map((e) => Number(e.rating)).filter(Number.isFinite);
+    return {
+      year,
+      totals: {
+        experiences: experiences.length,
+        recommendations: new Set(experiences.map((e) => e.recommendationId)).size,
+        places: new Set(experiences.map((e) => e.placeId).filter(Boolean)).size,
+        averageRating: ratings.length
+          ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10
+          : null,
+      },
+      experiences: experiences.map((e) => ({
+        id: e.id,
+        visitedAt: e.visitedAt,
+        rating: e.rating,
+        comment: e.comment,
+        place: e.place,
+        recommendation: {
+          ...e.recommendation,
+          photos: e.recommendation.photos.map((ph) => ({ url: signed[ph.url] ?? ph.url })),
+        },
+      })),
+      wantPending: wantPending.map((r) => ({
+        ...r,
+        photos: r.photos.map((ph) => ({ url: signedWant[ph.url] ?? ph.url })),
+      })),
+    };
   }
 
   // 1 sugestão/dia, determinística — muda a cada 24h (seed = spaceId + data UTC).

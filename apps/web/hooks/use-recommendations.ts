@@ -16,6 +16,9 @@ interface RecommendationListItem {
 interface CursorPage<T> {
   items: T[];
   nextCursor: string | null;
+  // Total de resultados do filtro atual (totalizador da Busca, Theo em
+  // 2026-12-29 às 19:36). Opcional por compatibilidade.
+  total?: number;
 }
 
 interface RecommendationFilters {

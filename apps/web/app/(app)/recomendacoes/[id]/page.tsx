@@ -1,6 +1,7 @@
 "use client";
 
 // Tela "Recommendation" — reorganizada em tabs (V3 §7): topo = identidade, tabs = Onde/Comprar/Exp.
+import { ApiError } from "@/lib/api-client";
 import { useEffect, useState, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useRecommendation, useSetVerdict, useUpdateRecommendation, useDeleteRecommendation } from "@/hooks/use-recommendation";
@@ -16,18 +17,23 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { Lightbox } from "@/components/Lightbox";
 import { AvatarPhoto } from "@/components/AvatarPhoto";
 import type { Verdict } from "@ebg/shared-types";
-import { Navigation, X as XIcon, Check, Trash2, Link as LinkIcon, Pencil, Share2, MoveLeft, User, Star  } from "lucide-react";
+import { Navigation, X as XIcon, Check, Trash2, Link as LinkIcon, Pencil, Share2, MoveLeft, User, Star, CheckCircle2, AlertTriangle, XCircle, Folder } from "lucide-react";
 import { ErrorState } from "@/components/ErrorState";
 import { RecommendationDetailSkeleton, RowsSkeleton, Skeleton, Spinner } from "@/components/Skeleton";
 import { useUpdateExperience } from "@/hooks/use-experiences";
 import { buildShareText } from "@/lib/share-text";
 import { useCreateShareCode } from "@/hooks/use-share";
 
-const VERDICT_ICON: Record<string, string> = {
-  NOT_RECOMMEND: "❌",
-  EMERGENCY_ONLY: "⚠️",
-  RECOMMEND: "✅",
+// Sem emoji na interface (Theo, 2026-12-29 às 19:53): veredito é ícone lucide.
+const VERDICT_ICON: Record<string, typeof CheckCircle2> = {
+  NOT_RECOMMEND: XCircle,
+  EMERGENCY_ONLY: AlertTriangle,
+  RECOMMEND: CheckCircle2,
 };
+function VerdictIcon({ verdict, size = 16 }: { verdict: string; size?: number }) {
+  const Icon = VERDICT_ICON[verdict];
+  return Icon ? <Icon aria-hidden="true" size={size} className="inline shrink-0" /> : null;
+}
 const VERDICT_LABEL: Record<string, string> = {
   RECOMMEND: "Recomendo",
   EMERGENCY_ONLY: "Só em emergência",
@@ -102,6 +108,28 @@ function RecommendationDetailContent() {
   const [expComment, setExpComment] = useState("");
   const [expPlaceId, setExpPlaceId] = useState<string>("");
   const [editingExpId, setEditingExpId] = useState<string | null>(null);
+  // Data da experiência (cobrança de Theo em 2026-12-29 às 19:37:
+  // "Você não colocou as datas nas experiências."). Padrão hoje,
+  // editável, nunca obrigatória — cadastro em menos de um minuto e
+  // observabilidade temporal para sugestões sazonais/retrospectiva.
+  const todayInputValue = () => {
+    const now = new Date();
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  };
+  const dateInputValue = (iso: string) => {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  };
+  const formatVisitedAt = (iso: string) =>
+    new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "short", year: "numeric" }).format(
+      new Date(iso),
+    );
+  // Meio-dia local: a data escolhida não escorrega de dia por fuso.
+  const visitedAtIso = (inputValue: string) =>
+    inputValue ? new Date(`${inputValue}T12:00:00`).toISOString() : undefined;
+  const [expDate, setExpDate] = useState<string>(todayInputValue);
 
   // --- Place ---
   const [showPlaceForm, setShowPlaceForm] = useState(false);
@@ -109,6 +137,9 @@ function RecommendationDetailContent() {
   const debouncedPlaceName = useDebounce(placeName);
   const placeDedup = usePlaceDedup(debouncedPlaceName);
   const createPlace = useCreatePlace();
+  // Trava de deduplicação (Theo, 2026-12-29 às 19:52): 409 com o local
+  // existente; o caminho é usar ele.
+  const [duplicatePlace, setDuplicatePlace] = useState<{ id: string; name: string; address?: string | null } | null>(null);
   const linkPlace = useLinkPlace(id);
   const unlinkPlace = useUnlinkPlace(id);
 
@@ -134,10 +165,19 @@ function RecommendationDetailContent() {
   const [confirmDeleteRec, setConfirmDeleteRec] = useState(false);
 
   async function handleCreateAndLinkPlace() {
-    const place = await createPlace.mutateAsync({ name: placeName });
-    await linkPlace.mutateAsync({ placeId: place.id });
-    setPlaceName("");
-    setShowPlaceForm(false);
+    setDuplicatePlace(null);
+    try {
+      const place = await createPlace.mutateAsync({ name: placeName });
+      await linkPlace.mutateAsync({ placeId: place.id });
+      setPlaceName("");
+      setShowPlaceForm(false);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && e.existingPlace) {
+        setDuplicatePlace(e.existingPlace);
+      } else {
+        throw e;
+      }
+    }
   }
 
   function handleSavePrice(placeId: string) {
@@ -177,7 +217,7 @@ function RecommendationDetailContent() {
           <section className="flex min-h-11 items-center gap-2 flex-wrap">
             {rec.verdict ? (
               <span className="text-sm px-3 py-1 rounded-full bg-surface font-medium text-text">
-                <span aria-hidden="true">{VERDICT_ICON[rec.verdict]}</span> {VERDICT_LABEL[rec.verdict]}
+                <VerdictIcon verdict={rec.verdict} /> {VERDICT_LABEL[rec.verdict]}
               </span>
             ) : (
               <span className="text-neutral text-sm rounded-full bg-surface px-3 py-1">
@@ -297,7 +337,7 @@ function RecommendationDetailContent() {
         <section className="flex items-center gap-2 flex-wrap">
           {rec.verdict ? (
             <span className="text-sm px-3 py-1 rounded-full bg-surface font-medium text-text">
-              <span aria-hidden="true">{VERDICT_ICON[rec.verdict]}</span> {VERDICT_LABEL[rec.verdict]}
+              <VerdictIcon verdict={rec.verdict} /> {VERDICT_LABEL[rec.verdict]}
             </span>
           ) : (
             <span className="text-neutral text-sm rounded-full bg-surface px-3 py-1">
@@ -371,7 +411,7 @@ function RecommendationDetailContent() {
                     verdict === v ? "bg-primary text-white" : "bg-background text-text border border-neutral/75"
                   }`}
                 >
-                  <span aria-hidden="true">{VERDICT_ICON[v]}</span>
+                  <VerdictIcon verdict={v} />
                 </button>
               ))}
             </div>
@@ -400,7 +440,7 @@ function RecommendationDetailContent() {
                 disabled={removeFromCollection.isPending}
                 className="min-h-11 rounded-full border border-neutral/75 bg-surface px-4 py-1 text-sm disabled:opacity-50"
               >
-                {c.collection.icon ? <span aria-hidden="true">{c.collection.icon} </span> : null}{c.collection.name} <span aria-hidden="true">{removeFromCollection.isPending ? "..." : "✕"}</span>
+                <Folder aria-hidden="true" size={14} className="mr-1 inline" />{c.collection.name} <span aria-hidden="true">{removeFromCollection.isPending ? "..." : "✕"}</span>
               </button>
             ))}
             <button
@@ -424,7 +464,7 @@ function RecommendationDetailContent() {
                       disabled={addToCollection.isPending}
                       className="flex min-h-11 w-full items-center text-left px-3 py-1 text-sm hover:bg-background rounded-lg disabled:opacity-50"
                     >
-                      {addToCollection.isPending ? "Adicionando..." : <>{c.icon ? <span aria-hidden="true">{c.icon} </span> : null}{c.name}</>}
+                      {addToCollection.isPending ? "Adicionando..." : <><Folder aria-hidden="true" size={14} className="mr-1 inline" />{c.name}</>}
                     </button>
                   </li>
                 ))}
@@ -731,6 +771,27 @@ function RecommendationDetailContent() {
                     ))}
                   </div>
                 )}
+                {duplicatePlace && (
+                  <div role="alert" className="flex flex-col gap-2 rounded-xl bg-surface px-4 py-3">
+                    <p className="text-sm text-text">
+                      Já existe um local muito parecido: <strong>{duplicatePlace.name}</strong>
+                      {duplicatePlace.address ? ` (${duplicatePlace.address})` : ""}. Use o
+                      existente em vez de criar outro.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        linkPlace.mutate(
+                          { placeId: duplicatePlace.id },
+                          { onSuccess: () => { setDuplicatePlace(null); setPlaceName(""); setShowPlaceForm(false); } },
+                        )
+                      }
+                      className="min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-white"
+                    >
+                      Usar {duplicatePlace.name}
+                    </button>
+                  </div>
+                )}
                 <button
                   disabled={!placeName.trim() || createPlace.isPending || linkPlace.isPending}
                   onClick={handleCreateAndLinkPlace}
@@ -825,6 +886,16 @@ function RecommendationDetailContent() {
                         placeholder="Comentário (opcional)"
                         className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm"
                       />
+                      <label className="flex flex-col gap-1 text-sm text-neutral">
+                        Data da experiência
+                        <input
+                          type="date"
+                          value={expDate}
+                          max={todayInputValue()}
+                          onChange={(e) => setExpDate(e.target.value)}
+                          className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm text-text"
+                        />
+                      </label>
                       {rec.places.length > 0 && (
                         <select
                           aria-label="Onde foi a experiência"
@@ -843,7 +914,7 @@ function RecommendationDetailContent() {
                           disabled={updateExperience.isPending}
                           onClick={() =>
                             updateExperience.mutate(
-                              { expId: exp.id, rating: expRating, comment: expComment || undefined, placeId: expPlaceId || null },
+                              { expId: exp.id, rating: expRating, comment: expComment || undefined, placeId: expPlaceId || null, visitedAt: visitedAtIso(expDate) },
                               { onSuccess: () => setEditingExpId(null) },
                             )
                           }
@@ -879,6 +950,9 @@ function RecommendationDetailContent() {
                                 </span>
                               </div>
                         
+                              <time dateTime={exp.visitedAt} className="mt-0.5 block text-xs text-neutral">
+                                {formatVisitedAt(exp.visitedAt)}
+                              </time>
                               {exp.place && (
                                 <button
                                   type="button"
@@ -898,6 +972,7 @@ function RecommendationDetailContent() {
                                 setExpRating(Number(exp.rating));
                                 setExpComment(exp.comment ?? "");
                                 setExpPlaceId(exp.place?.id ?? "");
+                                setExpDate(dateInputValue(exp.visitedAt));
                               }}
                               className="inline-flex h-11 w-11 shrink-0 items-center justify-center -mr-2 rounded-md text-neutral hover:text-text hover:bg-background transition-colors"
                             >
@@ -918,7 +993,7 @@ function RecommendationDetailContent() {
                ))}
              </ul>
             {!showExpForm ? (
-              <button type="button" aria-expanded={showExpForm} onClick={() => setShowExpForm(true)} className="mt-3 min-h-11 text-sm text-primary-accent">
+              <button type="button" aria-expanded={showExpForm} onClick={() => { setExpDate(todayInputValue()); setShowExpForm(true); }} className="mt-3 min-h-11 text-sm text-primary-accent">
                  + nova experiência
               </button>
             ) : (
@@ -926,6 +1001,16 @@ function RecommendationDetailContent() {
                 <input aria-label="Nota da experiência" aria-valuetext={`${String(expRating).replace(".", ",")} de 5`} type="range" min={1} max={5} step={0.5} value={expRating} onChange={(e) => setExpRating(Number(e.target.value))} />
                 <span aria-hidden="true" className="text-sm text-center">★ {expRating}</span>
                 <textarea aria-label="Comentário da experiência" value={expComment} onChange={(e) => setExpComment(e.target.value)} placeholder="Comentário (opcional)" className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-2 text-sm" />
+                <label className="flex flex-col gap-1 text-sm text-neutral">
+                  Data da experiência
+                  <input
+                    type="date"
+                    value={expDate}
+                    max={todayInputValue()}
+                    onChange={(e) => setExpDate(e.target.value)}
+                    className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-2 text-sm text-text"
+                  />
+                </label>
                 {rec.places.length > 0 && (
                   <select
                     aria-label="Onde foi a experiência"
@@ -946,7 +1031,7 @@ function RecommendationDetailContent() {
                   aria-busy={addExperience.isPending || undefined}
                   onClick={() =>
                     addExperience.mutate(
-                      { rating: expRating, comment: expComment || undefined, placeId: expPlaceId || undefined },
+                      { rating: expRating, comment: expComment || undefined, placeId: expPlaceId || undefined, visitedAt: visitedAtIso(expDate) },
                       { onSuccess: () => { setShowExpForm(false); setExpComment(""); setExpPlaceId(""); } },
                     )
                   }

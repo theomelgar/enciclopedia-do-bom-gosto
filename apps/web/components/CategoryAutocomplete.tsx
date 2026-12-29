@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Tag } from "lucide-react";
 
 interface Category {
   id: string;
@@ -95,7 +96,7 @@ export function CategoryAutocomplete({
               }}
               className={`flex min-h-11 cursor-pointer items-center px-3 py-2 text-text ${index === highlighted ? "bg-surface" : "hover:bg-surface"}`}
             >
-              {c.icon ? <span aria-hidden="true">{c.icon}&nbsp;</span> : null}
+              <Tag aria-hidden="true" size={14} className="mr-1 inline" />
               {c.name}
             </li>
           ))}
