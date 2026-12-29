@@ -21,14 +21,29 @@ export function AvatarPhoto({
   iconSize?: number;
 }) {
   const [open, setOpen] = useState(false);
+  // URL que falhou ao carregar (assinatura vencida, arquivo removido ou
+  // path cru vazado pela API) cai para iniciais/ícone — nunca imagem
+  // quebrada (Theo, 2026-12-29 às 20:39). Guardar a URL que falhou, e
+  // não um booleano, faz uma URL nova voltar a ser tentada.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const initials = name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
-  if (!url) {
+  if (!url || failedUrl === url) {
     return (
       <span
         aria-hidden="true"
         className={`${sizeClassName} flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface ring-1 ring-neutral/20`}
       >
-        <User size={iconSize} aria-hidden="true" className="text-neutral" />
+        {initials ? (
+          <span className="text-xs font-semibold text-neutral">{initials}</span>
+        ) : (
+          <User size={iconSize} aria-hidden="true" className="text-neutral" />
+        )}
       </span>
     );
   }
@@ -43,7 +58,7 @@ export function AvatarPhoto({
       >
         <span className={`${sizeClassName} block overflow-hidden rounded-full bg-surface ring-1 ring-neutral/20`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt="" className="h-full w-full object-cover" />
+          <img src={url} alt="" onError={() => setFailedUrl(url)} className="h-full w-full object-cover" />
         </span>
       </button>
       {open && (

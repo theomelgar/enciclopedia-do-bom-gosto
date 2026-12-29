@@ -117,11 +117,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               botão chamativo (medida que Theo pediu: não muito destaque,
               só entender que é clicável). Alvo de 44px, foco visível
               global, aria-current na Home. */}
+          {/* Theo em 2026-12-29 às 20:40, após o PR #9: NavBar melhorou,
+              mas "o ícone está bem ruim ainda. Do texto." O título com
+              sublinhado fino lia como link solto, não como marca.
+              Agora: sem sublinhado, um passo maior e semibold, cor de
+              texto — marca calma, ainda clicável (alvo 44px, foco
+              visível, active discreto), sem ícone nem pílula. */}
           <Link
             href="/home"
             aria-label="Enciclopédia do Bom Gosto — início"
             aria-current={pathname === "/home" ? "page" : undefined}
-            className="flex min-h-11 min-w-0 items-center font-display text-[15px] leading-tight text-primary-accent underline decoration-neutral/50 underline-offset-4 active:opacity-70"
+            className="flex min-h-11 min-w-0 items-center font-display text-base font-semibold leading-tight tracking-tight text-text active:opacity-70"
           >
             Enciclopédia do Bom Gosto
           </Link>
