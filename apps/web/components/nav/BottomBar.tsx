@@ -50,10 +50,15 @@ function TabLink({ item, active }: { item: NavItem; active: boolean }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className="flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] active:scale-[0.97] transition-transform"
+      className="relative flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] active:scale-[0.97] transition-transform"
     >
+      {/* Estado ativo inequívoco e não só por cor (feedback de Theo em
+          2026-12-29 às 19:12: "não dá muita noção da onde que você está"):
+          barrinha superior + ícone mais grosso + rótulo semibold, além do
+          aria-current. Sem badge nem urgência. */}
+      {active && <span aria-hidden="true" className="absolute top-0 h-0.5 w-8 rounded-full bg-primary-accent" />}
       <Icon aria-hidden="true" size={22} strokeWidth={active ? 2.25 : 1.75} className={active ? "text-primary-accent" : "text-neutral"} />
-      <span className={active ? "font-medium text-primary-accent" : "text-neutral"}>{item.label}</span>
+      <span className={active ? "font-semibold text-primary-accent" : "text-neutral"}>{item.label}</span>
     </Link>
   );
 }

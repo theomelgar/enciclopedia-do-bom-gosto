@@ -21,3 +21,20 @@ export function useUploadAvatar() {
     },
   });
 }
+// Excluir foto de perfil (complemento de Theo em 2026-12-29 às 19:22):
+// limpa a referência via PATCH /auth/me { avatarUrl: null } — o schema já
+// aceitava nullable. Ressalva: o arquivo continua no bucket de storage;
+// apagar o objeto é item separado (bucket de fotos).
+export function useRemoveAvatar() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await apiClient.patch("/auth/me", { avatarUrl: null });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      queryClient.invalidateQueries({ queryKey: ["auth", "me", "avatar-url"] });
+      queryClient.invalidateQueries({ queryKey: ["spaces", "members"] });
+    },
+  });
+}

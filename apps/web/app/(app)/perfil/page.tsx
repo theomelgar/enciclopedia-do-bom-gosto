@@ -3,13 +3,15 @@
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-client";
 import { useSpaceMembers } from "@/hooks/use-space-members";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { LogOut, Sun, Moon, Monitor } from "lucide-react";
+import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User } from "lucide-react";
 import { RowsSkeleton, Spinner } from "@/components/Skeleton";
 import { useMe } from "@/hooks/use-me";
-import { useUploadAvatar } from "@/hooks/use-profile";
+import { useRemoveAvatar, useUploadAvatar } from "@/hooks/use-profile";
+import { Dialog } from "@/components/Dialog";
 import { useAvatarUrl } from "@/hooks/use-avatar-url";
+import { AvatarPhoto } from "@/components/AvatarPhoto";
 
 export default function PerfilPage() {
   const { data: members, isLoading } = useSpaceMembers();
@@ -17,10 +19,13 @@ export default function PerfilPage() {
   const { data: me } = useMe();
   const { data: avatar } = useAvatarUrl(!!me?.user.avatarUrl);
   const uploadAvatar = useUploadAvatar();
+  const removeAvatar = useRemoveAvatar();
+  const [confirmRemovePhoto, setConfirmRemovePhoto] = useState(false);
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   useEffect(() => setMounted(true), []);
 
   async function handleSignOut() {
@@ -46,32 +51,65 @@ export default function PerfilPage() {
         <h1 className="font-display text-xl text-text">Perfil</h1>
       </header>
       <section className="flex items-center gap-4">
-        <label
-          aria-label="Trocar foto de perfil"
-          className="relative h-16 w-16 rounded-full overflow-hidden bg-surface cursor-pointer shrink-0 focus-within:ring-2 focus-within:ring-primary-accent focus-within:ring-offset-2"
-        >
+        {/* Clicar na foto amplia (Lightbox); trocar é só pelo botão
+            explícito "Editar foto" — pedido de Theo em 2026-12-29 às
+            19:19. Antes, clicar na foto caía direto na troca. */}
+        <div className="relative shrink-0">
           {avatar?.url ? (
-            <img src={avatar.url} alt="" className="h-full w-full object-cover" />
+            <AvatarPhoto url={avatar.url} name={me?.user?.name ?? "você"} sizeClassName="h-16 w-16" iconSize={28} />
           ) : (
-            <span aria-hidden="true" className="flex h-full items-center justify-center text-xl">👤</span>
+            // Sem foto: clicar no círculo é adicionar (estados definidos
+            // por Theo em 2026-12-29 às 19:22).
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={uploadAvatar.isPending}
+              aria-label="Adicionar foto de perfil"
+              className="flex h-16 w-16 items-center justify-center rounded-full bg-surface ring-1 ring-neutral/20 active:scale-[0.97] transition-transform disabled:opacity-60"
+            >
+              <User size={28} aria-hidden="true" className="text-neutral" />
+            </button>
           )}
           {uploadAvatar.isPending && (
-            <span role="status" aria-label="Enviando foto" className="absolute inset-0 flex items-center justify-center bg-black/60">
+            <span role="status" aria-label="Enviando foto" className="absolute inset-0 flex items-center justify-center rounded-full bg-black/60">
               <span aria-hidden="true" className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
             </span>
           )}
+        </div>
+        <div className="flex flex-col items-start gap-1">
+          <p className="text-text font-medium">{me?.user?.name}</p>
+          <p className="text-neutral text-sm">{me?.user?.email}</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={uploadAvatar.isPending}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full border border-neutral/75 bg-surface px-4 text-sm font-medium text-primary-accent active:scale-[0.98] disabled:opacity-60"
+            >
+              {avatar?.url ? <Pencil size={15} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}
+              {uploadAvatar.isPending ? "Enviando foto…" : avatar?.url ? "Editar foto" : "Adicionar foto"}
+            </button>
+            {avatar?.url && (
+              <button
+                type="button"
+                onClick={() => setConfirmRemovePhoto(true)}
+                disabled={removeAvatar.isPending}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-destructive bg-surface px-4 text-sm font-medium text-destructive active:scale-[0.98] disabled:opacity-60"
+              >
+                <Trash2 size={15} aria-hidden="true" />
+                Excluir foto
+              </button>
+            )}
+          </div>
           <input
-            aria-label="Trocar foto de perfil"
+            ref={avatarInputRef}
+            aria-label="Editar foto de perfil"
             type="file"
             accept="image/*"
             className="sr-only"
             disabled={uploadAvatar.isPending}
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadAvatar.mutate(f); }}
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadAvatar.mutate(f); e.target.value = ""; }}
           />
-        </label>
-        <div>
-          <p className="text-text font-medium">{me?.user?.name}</p>
-          <p className="text-neutral text-sm">{me?.user?.email}</p>
         </div>
       </section>
       <section>
@@ -82,13 +120,7 @@ export default function PerfilPage() {
             <li key={m.id} className="flex items-center justify-between rounded-xl bg-surface px-3 py-3 text-sm">
                 
               <div className="flex gap-2 items-center">
-                <span aria-hidden="true" className="relative h-16 w-16 rounded-full overflow-hidden bg-surface shrink-0">
-                 {m.user.avatarUrl ? (
-                   <img src={m.user.avatarUrl} alt="" className="h-full w-full object-cover" />
-                  ) : (
-                   <span className="flex h-full items-center justify-center text-xl">👤</span>
-                 )}
-                 </span>
+                <AvatarPhoto url={m.user.avatarUrl} name={m.user.name} sizeClassName="h-16 w-16" iconSize={28} />
               <div className="flex flex-col">
                 <span className="text-text">{m.user.name}</span>
                 <span className="text-neutral text-xs">{m.user.email}</span>
@@ -145,6 +177,38 @@ export default function PerfilPage() {
         {signingOut ? <Spinner /> : <LogOut size={16} aria-hidden="true" />}
         {signingOut ? "Saindo..." : "Sair"}
       </button>
+      {confirmRemovePhoto && (
+        <Dialog
+          label="Excluir foto de perfil?"
+          onClose={() => setConfirmRemovePhoto(false)}
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          panelClassName="w-full max-w-sm rounded-xl bg-background p-4 shadow-md max-h-[90vh] overflow-y-auto"
+        >
+          <h2 className="mb-1 font-medium text-text">Excluir foto de perfil?</h2>
+          <p className="mb-4 text-sm text-neutral">
+            Sua foto sai do perfil e das suas experiências. Você pode adicionar outra quando quiser.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmRemovePhoto(false)}
+              className="min-h-11 rounded-full px-4 text-sm text-text active:scale-[0.98]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={removeAvatar.isPending}
+              onClick={() =>
+                removeAvatar.mutate(undefined, { onSuccess: () => setConfirmRemovePhoto(false) })
+              }
+              className="min-h-11 rounded-full bg-destructive-bg px-4 text-sm font-medium text-white active:scale-[0.98] disabled:opacity-60"
+            >
+              {removeAvatar.isPending ? "Excluindo…" : "Excluir foto"}
+            </button>
+          </div>
+        </Dialog>
+      )}
     </main>
   );
 }

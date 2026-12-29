@@ -21,9 +21,14 @@ function initials(name: string | undefined): string | null {
 // Alvo de toque de 44px; foto se existir, senão iniciais ou ícone lucide.
 // Feedback de teste de Theo (2026-12-29): o avatar precisava parecer botão
 // sempre, no estado normal — não só quando o Perfil já está selecionado.
-// Affordance discreta: círculo visual de 44px com fundo de superfície e
-// borda fina neutral/75 (≥3:1 contra o fundo nos dois temas); o estado
-// ativo continua mais marcado, com borda mais grossa em primary-accent.
+// Precisão dele às 19:13: "quando você clica no perfil ele fica com bordô
+// no contorno" — o contorno bordô é o estado ativo/selecionado, e o pedido
+// desde o início é a bolinha já existir como área de clique ANTES de
+// clicar. Ou seja: estado normal lê como botão por si só, com círculo
+// visual de 44px, fundo de superfície e contorno discreto neutro
+// (neutral/75, ≥3:1 contra o fundo nos dois temas); o bordô
+// (primary-accent, borda mais grossa) é só reforço do estado ativo, nunca
+// a única affordance.
 export function ProfileAvatarLink() {
   const pathname = usePathname();
   const { data: me } = useMe();
@@ -40,7 +45,11 @@ export function ProfileAvatarLink() {
     >
       <span
         className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-surface text-xs font-medium text-primary-accent ${
-          active ? "border-2 border-primary-accent" : "border border-neutral/75"
+          // Sugestão de Theo (2026-12-29 às 19:13, "não sei"): contorno
+          // normal um pouquinho mais grosso para dar a ideia de que dá
+          // para clicar — 2px neutro (era 1px), ainda discreto; ativo em
+          // bordô com 3px, distinguível do normal também pela espessura.
+          active ? "border-[3px] border-primary-accent" : "border-2 border-neutral/75"
         }`}
       >
         {avatar?.url ? (

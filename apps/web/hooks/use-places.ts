@@ -1,5 +1,5 @@
 "use client";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 
 export interface PlaceListItem {
@@ -25,6 +25,24 @@ export function usePlaces(q = "") {
     queryKey: ["places", "search", q.trim()],
     queryFn: () => apiClient.get<{ items: PlaceListItem[] }>(`/places?${params}`),
     select: (data) => data.items,
+    placeholderData: keepPreviousData,
+  });
+}
+
+// Locais na busca infinita, mesmo lote de 30 das recomendações (decisão de
+// Theo em 2026-12-29 às 19:17). O cursor de GET /places já funcionava com
+// e sem termo.
+export function useInfinitePlaces(q = "") {
+  return useInfiniteQuery({
+    queryKey: ["places", "search", "infinite", q.trim()],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams({ limit: "30" });
+      if (q.trim()) params.set("q", q.trim());
+      if (pageParam) params.set("cursor", pageParam);
+      return apiClient.get<{ items: PlaceListItem[]; nextCursor: string | null }>(`/places?${params}`);
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
   });
 }

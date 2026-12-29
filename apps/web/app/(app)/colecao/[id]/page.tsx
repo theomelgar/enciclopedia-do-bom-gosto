@@ -118,7 +118,7 @@ export default function ColecaoDetailPage() {
       <nav aria-label="Suas coleções" className="flex gap-3 overflow-x-auto px-4 pb-4">
         {collectionsLoading &&
           Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-8 w-24 shrink-0 rounded-full" />
+            <Skeleton key={i} className="h-11 w-24 shrink-0 rounded-full" />
           ))}
         {orderedCollections.map((c) => (
           <Link
