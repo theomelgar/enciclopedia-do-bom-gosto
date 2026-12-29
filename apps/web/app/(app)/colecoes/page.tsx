@@ -6,6 +6,7 @@ import { useCollections } from "@/hooks/use-collections";
 import { useCreateCollection } from "@/hooks/use-create-collection";
 import { ErrorState } from "@/components/ErrorState";
 import { Plus } from "lucide-react";
+import { CollectionCardsSkeleton, Spinner } from "@/components/Skeleton";
 
 export default function ColecoesPage() {
   const { data, isLoading, error, refetch } = useCollections();
@@ -36,7 +37,7 @@ export default function ColecoesPage() {
          </button>
        </header>
 
-       {isLoading && <p className="px-4 text-neutral">Carregando...</p>}
+       {isLoading && <CollectionCardsSkeleton />}
        {error && <div className="p-4"><ErrorState onRetry={() => refetch()} /></div>}
 
       <div className="grid grid-cols-2 gap-3 p-4">
@@ -47,7 +48,7 @@ export default function ColecoesPage() {
             className="relative flex aspect-square items-end overflow-hidden rounded-xl bg-primary shadow-sm"
           >
             {c.coverUrl ? (
-              <img src={c.coverUrl} alt={c.name} className="absolute inset-0 h-full w-full object-cover" />
+              <img src={c.coverUrl} alt={c.name} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
               <span className="absolute inset-0 flex items-center justify-center text-3xl">
                 {c.icon ?? "📁"}
@@ -85,7 +86,7 @@ export default function ColecoesPage() {
                 onClick={handleCreate}
                 disabled={createCollection.isPending || !name.trim()}
               >
-                Criar
+                {createCollection.isPending ? <span className="inline-flex items-center gap-2"><Spinner /> Criando...</span> : "Criar"}
               </button>
             </div>
           </div>

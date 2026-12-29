@@ -17,6 +17,7 @@ import { Lightbox } from "@/components/Lightbox";
 import type { Verdict } from "@ebg/shared-types";
 import { Navigation, X as XIcon, Check, Trash2, Link as LinkIcon, Pencil, Share2, MoveLeft, User, Star  } from "lucide-react";
 import { ErrorState } from "@/components/ErrorState";
+import { DetailSkeleton, Spinner } from "@/components/Skeleton";
 import { useUpdateExperience } from "@/hooks/use-experiences";
 import { buildShareText } from "@/lib/share-text";
 import { useCreateShareCode } from "@/hooks/use-share";
@@ -48,7 +49,7 @@ function directionsUrl(place: { name: string; address: string | null; latitude: 
 
 export default function RecommendationDetailPage() {
   return (
-    <Suspense fallback={<main className="min-h-screen flex items-center justify-center"><p className="text-neutral">Carregando...</p></main>}>
+    <Suspense fallback={<DetailSkeleton />}>
       <RecommendationDetailContent />
     </Suspense>
   );
@@ -144,13 +145,7 @@ function RecommendationDetailContent() {
      );
    }
 
-  if (isLoading) {
-    return (
-      <main className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-neutral">Carregando...</p>
-      </main>
-    );
-  }
+  if (isLoading) return <DetailSkeleton />;
   if (error || !rec) {
     return (
       <main className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -172,7 +167,7 @@ function RecommendationDetailContent() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col">
+    <main className="min-h-screen flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">
       {/* Identidade — sempre visível */}
       <div className="p-4 flex flex-col gap-5">
         <header className="flex items-center gap-3">
@@ -676,7 +671,7 @@ function RecommendationDetailContent() {
                   onClick={() => addLink.mutate({ label: linkLabel || "Link", url: linkUrl, kind: "OTHER" }, { onSuccess: () => { setShowLinkForm(false); setLinkLabel(""); setLinkUrl(""); } })}
                   className="rounded-xl bg-primary text-white py-2 text-sm disabled:opacity-40"
                 >
-                  Salvar link
+                  {addLink.isPending ? <span className="inline-flex items-center justify-center gap-2"><Spinner /> Salvando link...</span> : "Salvar link"}
                 </button>
               </div>
             )}
@@ -826,15 +821,17 @@ function RecommendationDetailContent() {
                 )}
                 <button
                   disabled={addExperience.isPending}
+                  aria-busy={addExperience.isPending || undefined}
                   onClick={() =>
                     addExperience.mutate(
                       { rating: expRating, comment: expComment || undefined, placeId: expPlaceId || undefined },
                       { onSuccess: () => { setShowExpForm(false); setExpComment(""); setExpPlaceId(""); } },
                     )
                   }
-                  className="rounded-xl bg-primary text-white py-2 text-sm disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white py-2 text-sm disabled:opacity-60"
                 >
-                  Salvar
+                  {addExperience.isPending && <Spinner />}
+                  {addExperience.isPending ? "Salvando..." : "Salvar"}
                 </button>
               </div>
             )}

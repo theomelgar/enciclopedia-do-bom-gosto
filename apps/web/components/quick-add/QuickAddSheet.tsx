@@ -94,7 +94,7 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center bg-black/40">
-      <div className="w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-5 pb-8 flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+      <div className="w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
         <header className="flex items-center justify-between">
           <h2 className="font-display text-lg text-primary">Nova recomendação</h2>
           <button aria-label="Fechar" onClick={onClose} className="text-neutral text-xl leading-none">
