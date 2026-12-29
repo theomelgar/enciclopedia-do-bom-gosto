@@ -35,7 +35,13 @@ export class StorageService {
   }
 
   async deleteObject(path: string) {
-    await this.supabase.client.storage.from("recommendation-photos").remove([path]);
+    const { error } = await this.supabase.client.storage
+      .from("recommendation-photos")
+      .remove([path]);
+    // Erro precisa aparecer para quem chama decidir (ex.: foto de perfil
+    // trata como best-effort e registra; foto de recomendação falha
+    // antes de apagar o registro).
+    if (error) throw error;
   }
 
   async getSignedReadUrl(path: string, expiresIn = 3600): Promise<string> {

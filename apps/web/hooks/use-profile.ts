@@ -21,10 +21,10 @@ export function useUploadAvatar() {
     },
   });
 }
-// Excluir foto de perfil (complemento de Theo em 2026-12-29 às 19:22):
-// limpa a referência via PATCH /auth/me { avatarUrl: null } — o schema já
-// aceitava nullable. Ressalva: o arquivo continua no bucket de storage;
-// apagar o objeto é item separado (bucket de fotos).
+// Excluir foto de perfil (complemento de Theo em 2026-12-29 às 19:22;
+// exclusão de verdade confirmada às 19:35): PATCH /auth/me
+// { avatarUrl: null } e a API apaga também o objeto antigo do bucket
+// (idem ao trocar de foto), sem quebrar o perfil se a remoção falhar.
 export function useRemoveAvatar() {
   const queryClient = useQueryClient();
   return useMutation({
