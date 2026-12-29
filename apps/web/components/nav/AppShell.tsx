@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QuickAddSheet } from "@/components/quick-add/QuickAddSheet";
 import { NearbySheet } from "@/components/NearbySheet";
 import { BottomBar } from "./BottomBar";
@@ -8,7 +8,6 @@ import { ProfileAvatarLink } from "./ProfileAvatarLink";
 import Link from "next/link";
 import { Sidebar } from "./Sidebar";
 import { usePathname } from "next/navigation";
-import { Home } from "lucide-react";
 
 // UX_GUIDELINES.md v3 §Layout Desktop — max-w centralizado, aplicado 1x aqui, nunca ad-hoc por página.
 const DETAIL_ROUTES = [/^\/recomendacoes\/[^/]+$/, /^\/locais\/[^/]+$/, /^\/colecao\/[^/]+$/];
@@ -23,6 +22,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const maxWidthClass = resolveMaxWidth(pathname);
 
+  // Feedback de teste de Theo (2026-12-29 às 19:12): o chrome superior fixo
+  // ocupando "um espaço eterno lá em cima" fazia a pessoa se perder, sem
+  // noção de onde está. O topo mobile agora se recolhe ao rolar para baixo
+  // (o conteúdo e o contexto da tela atual dominam) e volta ao primeiro
+  // gesto de rolar para cima — caminho claro de volta à marca e ao Perfil
+  // sem criar um sexto destino na barra inferior (Hick ≤ 5). Justificativa
+  // de Theo às 19:14: o celular já tem os botões do sistema embaixo, mais a
+  // barra do navegador e a URL em cima; somar uma NavBar fixa do app reduz
+  // demais o espaço útil de tela — o topo não pode consumir altura
+  // permanente. A translação não move o conteúdo (sem salto de layout):
+  // o espaço do header fica no fluxo, no topo do documento. Perto do topo
+  // da página ele está sempre visível. A transição respeita
+  // prefers-reduced-motion (globals.css zera durações).
+  const [topHidden, setTopHidden] = useState(false);
+  const lastScrollY = useRef(0);
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    setTopHidden(false);
+    lastScrollY.current = window.scrollY;
+  }, [pathname]);
+  useEffect(() => {
+    function onScroll() {
+      const y = window.scrollY;
+      const delta = y - lastScrollY.current;
+      // Nunca esconder com o foco de teclado dentro do topo: o foco
+      // precisa continuar visível (acessibilidade de pessoa).
+      const focusInside = headerRef.current?.contains(document.activeElement);
+      if (y < 64 || focusInside) setTopHidden(false);
+      else if (delta > 8) setTopHidden(true);
+      else if (delta < -8) setTopHidden(false);
+      if (Math.abs(delta) > 8 || y < 64) lastScrollY.current = y;
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
     <div className="md:flex">
       <Sidebar onAddClick={() => setQuickAddOpen(true)} onNearbyClick={() => setNearbyOpen(true)} />
@@ -32,31 +67,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           AppShell quem reserva esse espaço, nunca padding ad-hoc por página. */}
       <div className="flex-1 min-w-0 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
         {/* Chrome superior mobile: marca à esquerda, avatar do Perfil à
-            direita (decisão de Theo em 2026-12-29). Persistente em todas as
-            telas do app para o Perfil não sumir fora da Home; no desktop a
-            Sidebar já cumpre esse papel. */}
+            direita (decisão de Theo em 2026-12-29). Recolhe ao rolar para
+            baixo e volta ao rolar para cima (feedback de Theo às 19:12:
+            topo fixo eterno desorienta); no desktop a Sidebar já cumpre
+            esse papel. */}
         <header
-          className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-neutral/20 bg-background/95 px-4 backdrop-blur"
+          ref={headerRef}
+          onFocus={() => setTopHidden(false)}
+          className={`md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-neutral/20 bg-background/95 px-4 backdrop-blur transition-transform duration-200 ${
+            topHidden ? "-translate-y-full" : "translate-y-0"
+          }`}
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
-          {/* Feedback de teste de Theo (2026-12-29): a marca já levava à
-              Home, mas não parecia tocável. Affordance discreta e sempre
-              presente no estado normal — pílula de superfície com borda
-              neutral/75 (≥3:1 nos dois temas), sem sombra, e ícone lucide
-              Home como experimento autorizado por Theo ("pode ficar livre
-              para experimentar"): o ícone diz "isto leva ao início" sem
-              virar botão chamativo. Na Home, a borda em primary-accent
-              marca o estado ativo um pouco mais. Alvo de 44px e foco
-              visível global. */}
+          {/* Experimento da pílula com ícone de casinha REJEITADO por Theo
+              em 2026-12-29 às 19:12–19:13 ("a pílula ficou horrível"; o
+              conjunto casinha + escrito dentro da pílula ficou esquisito).
+              Título limpo, só texto, sem ícone: clicável para a Home com
+              affordance discreta — sublinhado fino e afastado, sem cara de
+              botão chamativo (medida que Theo pediu: não muito destaque,
+              só entender que é clicável). Alvo de 44px, foco visível
+              global, aria-current na Home. */}
           <Link
             href="/home"
             aria-label="Enciclopédia do Bom Gosto — início"
             aria-current={pathname === "/home" ? "page" : undefined}
-            className={`flex min-h-11 items-center gap-2 rounded-full border bg-surface px-3.5 py-2 font-display text-[15px] leading-tight text-primary-accent transition-transform active:scale-[0.97] ${
-              pathname === "/home" ? "border-primary-accent" : "border-neutral/75"
-            }`}
+            className="flex min-h-11 items-center font-display text-[15px] leading-tight text-primary-accent underline decoration-neutral/50 underline-offset-4 active:opacity-70"
           >
-            <Home size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
             Enciclopédia do Bom Gosto
           </Link>
           <ProfileAvatarLink />

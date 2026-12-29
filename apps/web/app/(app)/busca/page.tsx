@@ -52,8 +52,10 @@ function BuscaContent() {
 
   return (
     <main id="conteudo" tabIndex={-1} className="min-h-screen p-4 flex flex-col gap-4">
+      {/* Título da tela visível no conteúdo (feedback de Theo em
+          2026-12-29 às 19:12: orientação de onde a pessoa está). */}
+      <h1 className="font-display text-xl text-text">Buscar</h1>
       <header className="flex items-center gap-2">
-        <h1 className="sr-only">Buscar</h1>
         <button type="button" aria-label="Voltar" onClick={() => router.back()} className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-2xl"><span aria-hidden="true">←</span></button>
         <input
           aria-label="Buscar recomendações e locais"

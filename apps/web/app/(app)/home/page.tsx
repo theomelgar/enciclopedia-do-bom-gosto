@@ -37,7 +37,10 @@ export default function HomePage() {
   return (
     <main id="conteudo" tabIndex={-1} className="min-h-screen p-4 flex flex-col gap-8">
       <header>
-        <h1 className="sr-only">Início</h1>
+        {/* Título da tela visível no conteúdo (feedback de Theo em
+            2026-12-29 às 19:12: com o topo fixo eterno, "não dá muita
+            noção da onde que você está"). */}
+        <h1 className="mb-3 font-display text-xl text-text">Início</h1>
          <input
            aria-label="Buscar recomendações"
            enterKeyHint="search"
