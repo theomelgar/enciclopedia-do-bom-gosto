@@ -63,6 +63,8 @@ export default function NearbyMapImpl({ center, places, onSelectPlace, height = 
       el.addEventListener("click", () => onSelectPlace?.(p.id));
 
       const wrapper = document.createElement("div");
+      // Pin é só visual: a alternativa textual (lista de lugares) fica no NearbySheet.
+      wrapper.setAttribute("aria-hidden", "true");
       wrapper.style.display = "flex";
       wrapper.style.flexDirection = "column";
       wrapper.style.alignItems = "center";
@@ -99,8 +101,12 @@ export default function NearbyMapImpl({ center, places, onSelectPlace, height = 
         (b, pt) => b.extend(pt),
         new maplibregl.LngLatBounds(points[0], points[0]),
       );
-      map.fitBounds(bounds, { padding: 48, maxZoom: 16 });
+      map.fitBounds(bounds, { padding: 48, maxZoom: 16, animate: !window.matchMedia("(prefers-reduced-motion: reduce)").matches });
     }
+
+    containerRef.current
+      .querySelectorAll<HTMLElement>("canvas, button, a, [tabindex]")
+      .forEach((node) => node.setAttribute("tabindex", "-1"));
 
     return () => map.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -109,7 +115,7 @@ export default function NearbyMapImpl({ center, places, onSelectPlace, height = 
   return (
     <div>
       <div style={{ height }} className="rounded-xl overflow-hidden">
-        <div ref={containerRef} className="h-full w-full" />
+        <div ref={containerRef} role="img" aria-label="Mapa de lugares próximos" className="h-full w-full" />
       </div>
       {places.length !== validPlaces.length && (
         <p className="text-xs text-neutral mt-1">

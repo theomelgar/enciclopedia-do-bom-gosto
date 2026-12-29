@@ -15,7 +15,10 @@ export default {
         surface: "rgb(var(--surface) / <alpha-value>)",
         neutral: "rgb(var(--neutral) / <alpha-value>)",
         success: "rgb(var(--success) / <alpha-value>)",
-        destructive: "rgb(var(--destructive) / <alpha-value>)",
+        destructive: {
+          DEFAULT: "rgb(var(--destructive) / <alpha-value>)",
+          bg: "rgb(var(--destructive-bg) / <alpha-value>)",
+        },
         text: "rgb(var(--text) / <alpha-value>)",
       },
       fontFamily: {

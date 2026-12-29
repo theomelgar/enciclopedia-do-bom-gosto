@@ -41,26 +41,30 @@ export default function PerfilPage() {
   }
 
   return (
-    <main className="min-h-screen p-4 flex flex-col gap-6 md:max-w-lg md:mx-auto md:pt-10">
+    <main id="conteudo" tabIndex={-1} className="min-h-screen p-4 flex flex-col gap-6 md:max-w-lg md:mx-auto md:pt-10">
       <header>
         <h1 className="font-display text-xl text-text">Perfil</h1>
       </header>
       <section className="flex items-center gap-4">
-        <label className="relative h-16 w-16 rounded-full overflow-hidden bg-surface cursor-pointer shrink-0">
+        <label
+          aria-label="Trocar foto de perfil"
+          className="relative h-16 w-16 rounded-full overflow-hidden bg-surface cursor-pointer shrink-0 focus-within:ring-2 focus-within:ring-primary-accent focus-within:ring-offset-2"
+        >
           {avatar?.url ? (
             <img src={avatar.url} alt="" className="h-full w-full object-cover" />
           ) : (
-            <span className="flex h-full items-center justify-center text-xl">👤</span>
+            <span aria-hidden="true" className="flex h-full items-center justify-center text-xl">👤</span>
           )}
           {uploadAvatar.isPending && (
-            <span className="absolute inset-0 flex items-center justify-center bg-black/40">
-              <span className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            <span role="status" aria-label="Enviando foto" className="absolute inset-0 flex items-center justify-center bg-black/60">
+              <span aria-hidden="true" className="h-4 w-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
             </span>
           )}
           <input
+            aria-label="Trocar foto de perfil"
             type="file"
             accept="image/*"
-            className="hidden"
+            className="sr-only"
             disabled={uploadAvatar.isPending}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadAvatar.mutate(f); }}
           />
@@ -78,13 +82,13 @@ export default function PerfilPage() {
             <li key={m.id} className="flex items-center justify-between rounded-xl bg-surface px-3 py-3 text-sm">
                 
               <div className="flex gap-2 items-center">
-                <label className="relative h-16 w-16 rounded-full overflow-hidden bg-surface cursor-pointer shrink-0">
+                <span aria-hidden="true" className="relative h-16 w-16 rounded-full overflow-hidden bg-surface shrink-0">
                  {m.user.avatarUrl ? (
                    <img src={m.user.avatarUrl} alt="" className="h-full w-full object-cover" />
                   ) : (
                    <span className="flex h-full items-center justify-center text-xl">👤</span>
-                 )}          
-                 </label>
+                 )}
+                 </span>
               <div className="flex flex-col">
                 <span className="text-text">{m.user.name}</span>
                 <span className="text-neutral text-xs">{m.user.email}</span>
@@ -119,12 +123,14 @@ export default function PerfilPage() {
             ].map(({ key, label, icon: Icon }) => (
               <button
                 key={key}
+                type="button"
+                aria-pressed={theme === key}
                 onClick={() => setTheme(key)}
-                className={`flex-1 flex flex-col items-center gap-1 rounded-xl py-3 text-xs ${
-                  theme === key ? "bg-primary text-white" : "bg-surface text-text"
+                className={`min-h-11 flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-3 text-xs ${
+                  theme === key ? "bg-primary text-white" : "bg-surface text-text border border-neutral/75"
                 }`}
               >
-                <Icon size={18} />
+                <Icon size={18} aria-hidden="true" />
                 {label}
               </button>
             ))}
@@ -134,9 +140,9 @@ export default function PerfilPage() {
       <button
         onClick={handleSignOut}
         disabled={signingOut}
-        className="flex items-center justify-center gap-2 rounded-xl border border-destructive/30 text-destructive py-3 text-sm font-medium disabled:opacity-60"
+        className="flex items-center justify-center gap-2 rounded-xl border border-destructive text-destructive py-3 text-sm font-medium disabled:opacity-60"
       >
-        {signingOut ? <Spinner /> : <LogOut size={16} />}
+        {signingOut ? <Spinner /> : <LogOut size={16} aria-hidden="true" />}
         {signingOut ? "Saindo..." : "Sair"}
       </button>
     </main>

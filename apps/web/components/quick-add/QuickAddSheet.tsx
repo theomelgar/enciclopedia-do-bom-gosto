@@ -20,6 +20,7 @@ import { CategoryAutocomplete } from "../CategoryAutocomplete";
 import { useRecommendationCategories } from "@/hooks/use-categories";
 import { Search, Tag, Hash, MapPin, Globe2 } from "lucide-react";
 import { ImportCodeModal } from "@/components/ImportCodeModal";
+import { Dialog, DialogCloseButton } from "@/components/Dialog";
 
 type Step = "search" | "create" | "keywords" | "source" | "place" | "link" | "done";
 
@@ -93,16 +94,25 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center bg-black/40">
-      <div className="w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
+    <Dialog
+      label="Nova recomendação"
+      onClose={onClose}
+      panelClassName="w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] flex flex-col gap-4 max-h-[90vh] overflow-y-auto"
+    >
         <header className="flex items-center justify-between">
           <h2 className="font-display text-lg text-primary-accent">Nova recomendação</h2>
-          <button aria-label="Fechar" onClick={onClose} className="text-neutral text-xl leading-none">
-            ×
-          </button>
+          <DialogCloseButton onClose={onClose} />
         </header>
         {(["search", "create", "keywords", "source"] as Step[]).includes(step) && (
-          <div className="flex gap-1">
+          <div
+            className="flex gap-1"
+            role="progressbar"
+            aria-label="Progresso do cadastro"
+            aria-valuemin={1}
+            aria-valuemax={4}
+            aria-valuenow={(["search", "create", "keywords", "source"] as Step[]).indexOf(step) + 1}
+            aria-valuetext={`Passo ${(["search", "create", "keywords", "source"] as Step[]).indexOf(step) + 1} de 4`}
+          >
             {(["search", "create", "keywords", "source"] as Step[]).map((s, i) => (
               <div
                 key={s}
@@ -115,15 +125,16 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
         )}
         {step === "search" && (
           <div className="flex flex-col gap-3">
-            <label className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-neutral font-medium">
-              <Search size={13} /> O que você quer registrar?
+            <label htmlFor="quick-add-name" className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-neutral font-medium">
+              <Search size={13} aria-hidden="true" /> O que você quer registrar?
             </label>
             <input
+              id="quick-add-name"
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex: Pizza Portuguesa, MacBook Air..."
-              className="rounded-xl bg-surface px-4 py-3 text-base text-text placeholder:text-neutral"
+              className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-base text-text placeholder:text-neutral"
             />
 
             {dedup.data && dedup.data.length > 0 && (
@@ -154,7 +165,7 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
             </button>
             <button
               onClick={() => setShowImport(true)}
-              className="text-center text-sm text-primary-accent"
+              className="min-h-11 text-center text-sm text-primary-accent"
             >
               Tenho um código de compartilhamento
             </button>
@@ -164,9 +175,9 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
         {step === "create" && (
           <div className="flex flex-col gap-3">
             <p className="text-text font-medium">{name}</p>
-            <label className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-neutral font-medium">
-              <Tag size={13} /> Categoria (opcional)
-            </label>
+            <span className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-neutral font-medium">
+              <Tag size={13} aria-hidden="true" /> Categoria (opcional)
+            </span>
             <CategoryAutocomplete
               value={categoryName}
               onChange={setCategoryName}
@@ -183,11 +194,12 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
 
         {step === "keywords" && (
           <div className="flex flex-col gap-3">
-            <label className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-neutral font-medium">
-              <Hash size={13} /> Quando preciso de...
+            <label htmlFor="quick-add-keyword" className="flex items-center gap-1.5 text-xs uppercase tracking-wide text-neutral font-medium">
+              <Hash size={13} aria-hidden="true" /> Quando preciso de...
             </label>
             <div className="flex gap-2">
               <input
+                id="quick-add-keyword"
                 value={keywordInput}
                 onChange={(e) => setKeywordInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -197,22 +209,24 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
                   }
                 }}
                 placeholder="Ex: jantar, delivery"
-                className="flex-1 rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
+                className="min-h-11 flex-1 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
               />
-              <button onClick={addKeyword} className="rounded-xl bg-surface px-4 text-primary-accent font-medium">
+              <button type="button" aria-label="Adicionar palavra-chave" onClick={addKeyword} className="min-h-11 min-w-11 rounded-xl border border-neutral/75 bg-surface px-4 text-primary-accent font-medium">
                 +
               </button>
             </div>
             {keywords.length > 0 && (
               <div className="flex flex-wrap gap-2">
                 {keywords.map((k) => (
-                  <span
+                  <button
                     key={k}
+                    type="button"
+                    aria-label={`Remover palavra-chave ${k}`}
                     onClick={() => setKeywords(keywords.filter((kw) => kw !== k))}
-                    className="rounded-full bg-surface px-3 py-1 text-sm cursor-pointer"
+                    className="min-h-11 rounded-full border border-neutral/75 bg-surface px-3 py-1 text-sm"
                   >
-                    {k} ×
-                  </span>
+                    {k} <span aria-hidden="true">×</span>
+                  </button>
                 ))}
               </div>
             )}
@@ -229,15 +243,15 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
         {step === "source" && (
           <div className="flex flex-col gap-3">
             <p className="text-text font-medium">{recommendationName}</p>
-            <label className="text-sm text-neutral">Onde encontrou (opcional agora)</label>
+            <p className="text-sm text-neutral">Onde encontrou (opcional agora)</p>
             <button
               onClick={() => setStep("place")}
               className="flex items-center gap-2 rounded-xl bg-surface px-4 py-3 text-left"
             >
-              <MapPin size={16} className="text-primary-accent" /> Local físico
+              <MapPin size={16} aria-hidden="true" className="text-primary-accent" /> Local físico
             </button>
             <button onClick={() => setStep("link")} className="flex items-center gap-2 rounded-xl bg-surface px-4 py-3 text-left">
-              <Globe2 size={16} className="text-primary-accent" /> Compra online
+              <Globe2 size={16} aria-hidden="true" className="text-primary-accent" /> Compra online
             </button>
             <button onClick={() => setStep("done")} className="rounded-xl px-4 py-3 text-left text-neutral">
               Pular por enquanto
@@ -247,8 +261,9 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
 
         {step === "place" && (
           <div className="flex flex-col gap-3">
-            <label className="text-sm text-neutral">Nome do local</label>
+            <label htmlFor="quick-add-place" className="text-sm text-neutral">Nome do local</label>
             <input
+              id="quick-add-place"
               autoFocus
               value={placeName}
               onChange={(e) => {
@@ -257,25 +272,25 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
                 setShowManualAddress(false);
               }}
               placeholder="Ex: Restaurante Bella Massa"
-              className="rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
+              className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
             />
 
             {selectedAddress && (
               <div className="rounded-xl bg-surface px-4 py-3 flex justify-between items-center gap-2">
                 <span className="flex items-center gap-1.5 text-sm text-text min-w-0">
-                  <MapPin size={14} className="text-primary-accent shrink-0" />
+                  <MapPin size={14} aria-hidden="true" className="text-primary-accent shrink-0" />
                   <span className="truncate">{selectedAddress.label}</span>
                 </span>
                 <button
                   onClick={() => setSelectedAddress(null)}
-                  className="text-sm text-primary-accent shrink-0"
+                  className="min-h-11 px-2 text-sm text-primary-accent shrink-0"
                 >
                   Trocar
                 </button>
               </div>
             )}
             {selectedAddress && (
-              <PlaceMap latitude={selectedAddress.latitude} longitude={selectedAddress.longitude} />
+              <PlaceMap latitude={selectedAddress.latitude} longitude={selectedAddress.longitude} label={`Mapa do endereço selecionado: ${selectedAddress.label}`} />
             )}
             {!selectedAddress && addressSearch.data && addressSearch.data.length > 0 && (
               <div className="flex flex-col gap-2">
@@ -301,16 +316,17 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
                   {!showManualAddress ? (
                     <button
                       onClick={() => setShowManualAddress(true)}
-                      className="text-left text-sm text-primary-accent"                    >
+                      className="min-h-11 text-left text-sm text-primary-accent"                    >
                       Digitar endereço manualmente
                     </button>
                   ) : (
                     <input
+                      aria-label="Endereço"
                       autoFocus
                       value={manualAddress}
                       onChange={(e) => setManualAddress(e.target.value)}
                       placeholder="Endereço (opcional)"
-                      className="rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
+                      className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
                     />
                   )}
                 </div>
@@ -342,18 +358,22 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
 
         {step === "link" && (
           <div className="flex flex-col gap-3">
-            <label className="text-sm text-neutral">Onde comprar</label>
+            <label htmlFor="quick-add-link-label" className="text-sm text-neutral">Onde comprar</label>
             <input
+              id="quick-add-link-label"
               value={linkLabel}
               onChange={(e) => setLinkLabel(e.target.value)}
               placeholder="Ex: Amazon, Site oficial"
-              className="rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
+              className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
             />
             <input
+              aria-label="Endereço do link de compra"
+              type="url"
+              inputMode="url"
               value={linkUrl}
               onChange={(e) => setLinkUrl(e.target.value)}
               placeholder="https://..."
-              className="rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
+              className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
             />
             <button
               disabled={!linkUrl.trim() || addPurchaseLink.isPending}
@@ -366,8 +386,8 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
         )}
 
         {step === "done" && (
-          <div className="flex flex-col gap-4 items-center py-6">
-            <p className="text-2xl">✅</p>
+          <div role="status" className="flex flex-col gap-4 items-center py-6">
+            <p aria-hidden="true" className="text-2xl">✅</p>
             <p className="text-text text-center">
               <strong>{recommendationName}</strong> registrada.
             </p>
@@ -376,8 +396,7 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
             </button>
           </div>
         )}
-      </div>
       {showImport && <ImportCodeModal onClose={() => setShowImport(false)} />}
-    </div>
+    </Dialog>
   );
 }

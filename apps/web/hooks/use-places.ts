@@ -1,13 +1,30 @@
 "use client";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
-import type { NearbyPlace } from "@/hooks/use-nearby-places";
 
-// GET /places (sem ?near=) — API_SPEC.md §Places. Paginação cursor-based (convenções §Convenções).
-export function usePlaces() {
+export interface PlaceListItem {
+  id: string;
+  name: string;
+  address: string | null;
+  neighborhood: string | null;
+  city: string | null;
+  state: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  category: { name: string; icon: string | null } | null;
+  _count: { recommendations: number };
+}
+
+// GET /places?q= — locais encontráveis por nome/localização na busca
+// (decisão de Theo, 2026-12-29). Place segue entidade de apoio da
+// Recommendation (INV-001/ADR-001); a busca só o torna visível.
+export function usePlaces(q = "") {
+  const params = new URLSearchParams({ limit: "50" });
+  if (q.trim()) params.set("q", q.trim());
   return useQuery({
-    queryKey: ["places", "all"],
-    queryFn: () => apiClient.get<{ items: NearbyPlace[] }>(`/places`),
+    queryKey: ["places", "search", q.trim()],
+    queryFn: () => apiClient.get<{ items: PlaceListItem[] }>(`/places?${params}`),
     select: (data) => data.items,
+    placeholderData: keepPreviousData,
   });
-} 
+}

@@ -38,7 +38,7 @@ export class PlacesService {
 
   async list(
     spaceId: string,
-    filters: { near?: string; radius?: string; bbox?: string; cursor?: string; limit?: string },
+    filters: { near?: string; radius?: string; bbox?: string; cursor?: string; limit?: string; q?: string },
   ) {
     const take = Math.min(Math.max(Number(filters.limit) || 20, 1), 50);
 
@@ -76,7 +76,25 @@ export class PlacesService {
       nearIds = within.map((p) => p.id);
     }
 
-    const where = { spaceId, ...(nearIds ? { id: { in: nearIds } } : {}) };
+    // Busca de locais (decisão de Theo, 2026-12-29): Place continua entidade
+    // de apoio (INV-001/ADR-001), mas fica encontrável por nome e localização
+    // sem precisar passar por uma Recommendation.
+    const q = filters.q?.trim();
+    const where = {
+      spaceId,
+      ...(nearIds ? { id: { in: nearIds } } : {}),
+      ...(q
+        ? {
+            OR: [
+              { name: { contains: q, mode: "insensitive" as const } },
+              { address: { contains: q, mode: "insensitive" as const } },
+              { neighborhood: { contains: q, mode: "insensitive" as const } },
+              { city: { contains: q, mode: "insensitive" as const } },
+              { state: { contains: q, mode: "insensitive" as const } },
+            ],
+          }
+        : {}),
+    };
     const orderBy = [{ updatedAt: "desc" as const }, { id: "desc" as const }];
 
     // recommendations só entra no payload em busca geo (near OU bbox — uso: mapa);
@@ -87,6 +105,8 @@ export class PlacesService {
         where,
         orderBy,
         include: {
+          category: { select: { name: true, icon: true } },
+          _count: { select: { recommendations: true } },
           recommendations: {
             include: { recommendation: { include: { photos: { take: 1 } } } },
           },
@@ -100,6 +120,10 @@ export class PlacesService {
     const rows = await this.prisma.place.findMany({
       where,
       orderBy,
+      include: {
+        category: { select: { name: true, icon: true } },
+        _count: { select: { recommendations: true } },
+      },
       ...cursorArgs(filters.cursor, take),
     });
     return toCursorPage(rows, take);

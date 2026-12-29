@@ -16,7 +16,7 @@ export function BottomBar({ onAddClick, onNearbyClick }: { onAddClick: () => voi
   return (
     <nav
       aria-label="Navegação principal"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-30 flex items-center h-[60px] border-t border-black/5 bg-background/95 backdrop-blur"
+      className="md:hidden fixed bottom-0 left-0 right-0 z-30 flex items-center h-[60px] border-t border-neutral/20 bg-background/95 backdrop-blur"
       style={{ paddingBottom: "max(env(safe-area-inset-bottom), 8px)" }}
     >
       {left.map((item) => (
@@ -28,17 +28,16 @@ export function BottomBar({ onAddClick, onNearbyClick }: { onAddClick: () => voi
         onClick={onAddClick}
         className="relative -top-5 h-14 w-14 shrink-0 rounded-full bg-primary text-white shadow-md flex items-center justify-center active:scale-[0.97] transition-transform"
       >
-        <Plus size={26} strokeWidth={2.5} />
+        <Plus size={26} strokeWidth={2.5} aria-hidden="true" />
       </button>
 
       <TabLink item={colecoes} active={colecoes.match(pathname)} />
       <button
         type="button"
-        aria-label="Perto de mim"
         onClick={onNearbyClick}
         className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] text-neutral active:scale-[0.97] transition-transform"
       >
-        <MapPin size={22} strokeWidth={1.75} />
+        <MapPin size={22} strokeWidth={1.75} aria-hidden="true" />
         <span>Perto</span>
       </button>
     </nav>
@@ -48,8 +47,12 @@ export function BottomBar({ onAddClick, onNearbyClick }: { onAddClick: () => voi
 function TabLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
   return (
-    <Link href={item.href} className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] active:scale-[0.97] transition-transform">
-      <Icon size={22} strokeWidth={active ? 2.25 : 1.75} className={active ? "text-primary-accent" : "text-neutral"} />
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className="flex min-h-11 flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] active:scale-[0.97] transition-transform"
+    >
+      <Icon aria-hidden="true" size={22} strokeWidth={active ? 2.25 : 1.75} className={active ? "text-primary-accent" : "text-neutral"} />
       <span className={active ? "font-medium text-primary-accent" : "text-neutral"}>{item.label}</span>
     </Link>
   );

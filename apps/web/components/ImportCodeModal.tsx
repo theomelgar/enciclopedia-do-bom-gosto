@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useImportPreview, useConfirmImport } from "@/hooks/use-share";
 import { MapPin, Globe2 } from "lucide-react";
+import { Dialog, DialogCloseButton } from "@/components/Dialog";
 
 export function ImportCodeModal({ onClose }: { onClose: () => void }) {
   const [code, setCode] = useState("");
@@ -11,22 +12,25 @@ export function ImportCodeModal({ onClose }: { onClose: () => void }) {
   const router = useRouter();
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center bg-black/40">
-      <div className="w-full sm:max-w-sm bg-background rounded-t-2xl sm:rounded-2xl p-5 flex flex-col gap-3">
+    <Dialog label="Importar por código" onClose={onClose} panelClassName="w-full sm:max-w-sm bg-background rounded-t-2xl sm:rounded-2xl p-5 flex flex-col gap-3 max-h-[90vh] overflow-y-auto">
         <header className="flex items-center justify-between">
           <h2 className="font-display text-lg text-primary-accent">Importar por código</h2>
-          <button onClick={onClose} className="text-neutral text-xl leading-none">×</button>
+          <DialogCloseButton onClose={onClose} />
         </header>
         <input
           autoFocus
+          aria-label="Código de importação"
+          autoComplete="off"
+          autoCapitalize="characters"
+          spellCheck={false}
           value={code}
           onChange={(e) => setCode(e.target.value.toUpperCase())}
           maxLength={6}
           placeholder="ABC123"
-          className="rounded-xl bg-surface px-4 py-3 text-center text-lg tracking-widest text-text placeholder:text-neutral"
+          className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-center text-lg tracking-widest text-text placeholder:text-neutral"
         />
 
-        {preview.isError && <p className="text-sm text-destructive">Código inválido ou expirado.</p>}
+        {preview.isError && <p role="alert" className="text-sm text-destructive">Código inválido ou expirado.</p>}
 
         {preview.data && (
           <div className="rounded-xl bg-surface p-4 flex flex-col gap-1">
@@ -54,7 +58,6 @@ export function ImportCodeModal({ onClose }: { onClose: () => void }) {
         >
           {confirmImport.isPending ? "Adicionando..." : "Adicionar ao meu Espaço"}
         </button>
-      </div>
-    </div>
+    </Dialog>
   );
 }

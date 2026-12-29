@@ -7,6 +7,8 @@ export interface PlaceMapProps {
   latitude: number;
   longitude: number;
   height?: number;
+  /** Nome acessível do mapa (role="img"); o endereço e o "Como chegar" ficam fora dele. */
+  label?: string;
 }
 
 export function PlaceMap(props: PlaceMapProps) {
