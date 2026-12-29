@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useRecommendations } from "@/hooks/use-recommendations";
@@ -15,6 +15,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { RecommendationCardsSkeleton, Skeleton, Spinner } from "@/components/Skeleton";
 import { Pencil, Trash2, Check, X, Plus } from "lucide-react";
+import { Dialog, DialogCloseButton } from "@/components/Dialog";
 
 export default function ColecaoDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -45,6 +46,12 @@ export default function ColecaoDetailPage() {
   const { data: searchResults, isFetching: searchFetching } = useRecommendations({ q: addQuery, limit: 10 });
   const addRecommendation = useAddRecommendationToCollection(id);
 
+  // Título dinâmico só no cliente, após autenticação: nome privado nunca vai
+  // para o HTML inicial do servidor.
+  useEffect(() => {
+    if (collection?.name) document.title = `${collection.name} · Enciclopédia do Bom Gosto`;
+  }, [collection?.name]);
+
   function startEdit() {
     setName(collection?.name ?? "");
     setEditing(true);
@@ -65,22 +72,23 @@ export default function ColecaoDetailPage() {
     : [];
 
   return (
-    <div className="min-h-screen bg-background">
+    <main id="conteudo" tabIndex={-1} className="min-h-screen bg-background">
       <header className="flex items-center gap-3 p-4">
-        <Link href="/colecoes" className="text-xl text-text">←</Link>
+        <Link href="/colecoes" aria-label="Voltar para coleções" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-xl text-text"><span aria-hidden="true">←</span></Link>
         {editing ? (
           <div className="flex flex-1 items-center gap-2">
             <input
-              className="flex-1 rounded-lg border border-neutral/30 bg-surface px-3 py-1.5 text-text"
+              aria-label="Nome da coleção"
+              className="min-h-11 flex-1 rounded-lg border border-neutral/75 bg-surface px-3 py-1.5 text-text"
               value={name}
               onChange={(e) => setName(e.target.value)}
               autoFocus
             />
-            <button onClick={saveEdit} disabled={updateCollection.isPending} className="text-success">
-              <Check size={18} />
+            <button type="button" aria-label="Salvar nome" onClick={saveEdit} disabled={updateCollection.isPending} className="inline-flex h-11 w-11 items-center justify-center text-success">
+              <Check size={18} aria-hidden="true" />
             </button>
-            <button onClick={() => setEditing(false)} className="text-neutral">
-              <X size={18} />
+            <button type="button" aria-label="Cancelar edição" onClick={() => setEditing(false)} className="inline-flex h-11 w-11 items-center justify-center text-neutral">
+              <X size={18} aria-hidden="true" />
             </button>
           </div>
         ) : (
@@ -92,11 +100,11 @@ export default function ColecaoDetailPage() {
             )}
             {ready && (
               <>
-                <button onClick={startEdit} aria-label="Editar nome" className="text-neutral">
-                  <Pencil size={16} />
+                <button type="button" onClick={startEdit} aria-label="Editar nome da coleção" className="inline-flex h-11 w-11 items-center justify-center text-neutral">
+                  <Pencil size={16} aria-hidden="true" />
                 </button>
-                <button onClick={() => setConfirmDelete(true)} aria-label="Excluir coleção" className="text-destructive">
-                  <Trash2 size={16} />
+                <button type="button" onClick={() => setConfirmDelete(true)} aria-label="Excluir coleção" className="inline-flex h-11 w-11 items-center justify-center text-destructive">
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
               </>
             )}
@@ -107,7 +115,7 @@ export default function ColecaoDetailPage() {
       {/* scroll lateral de todas as coleções — a atual sempre em 1º.
           Filtro estável: vindo da lista, os chips já estão lidos e não
           voltam a skeleton enquanto o conteúdo carrega. */}
-      <div className="flex gap-3 overflow-x-auto px-4 pb-4">
+      <nav aria-label="Suas coleções" className="flex gap-3 overflow-x-auto px-4 pb-4">
         {collectionsLoading &&
           Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-8 w-24 shrink-0 rounded-full" />
@@ -116,14 +124,15 @@ export default function ColecaoDetailPage() {
           <Link
             key={c.id}
             href={`/colecao/${c.id}`}
-            className={`flex-shrink-0 rounded-full px-3 py-1.5 text-sm ${
-              c.id === id ? "bg-primary text-white" : "bg-surface text-text"
+            aria-current={c.id === id ? "page" : undefined}
+            className={`flex min-h-11 flex-shrink-0 items-center rounded-full px-4 py-1.5 text-sm ${
+              c.id === id ? "bg-primary text-white" : "bg-surface text-text border border-neutral/75"
             }`}
           >
             {c.name}
           </Link>
         ))}
-      </div>
+      </nav>
 
       {/* recommendations vinculadas — 1º slot é sempre o tile grande de adicionar.
           Só esta parte carrega: cabeçalho e chips acima ficam estáveis. */}
@@ -131,9 +140,9 @@ export default function ColecaoDetailPage() {
         <button
           onClick={() => setShowAdd(true)}
           disabled={!ready}
-          className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral/30 py-6 text-primary-accent text-sm font-medium active:scale-[0.98] transition-transform disabled:opacity-50"
+          className="flex items-center justify-center gap-2 rounded-xl border-2 border-dashed border-neutral/75 py-6 text-primary-accent text-sm font-medium active:scale-[0.98] transition-transform disabled:opacity-50"
         >
-          <Plus size={20} /> Adicionar recomendação
+          <Plus size={20} aria-hidden="true" /> Adicionar recomendação
         </button>
 
         {error && !ready && (
@@ -144,31 +153,38 @@ export default function ColecaoDetailPage() {
           <p className="text-sm text-neutral text-center py-2">Nenhuma recomendação nesta coleção ainda.</p>
         )}
         {ready && (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <ul aria-label="Recomendações da coleção" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {collection.recommendations.map(({ recommendation: r }) => (
+              <li key={r.id}>
               <RecommendationCard
-                key={r.id}
                 recommendation={r}
                 href={`/recomendacoes/${r.id}?fromCollectionName=${encodeURIComponent(collection.name)}`}
               />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </div>
 
       {showAdd && ready && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center bg-black/40">
-          <div className="w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-5 flex flex-col gap-3 max-h-[80vh]">
+        <Dialog
+          label="Adicionar à coleção"
+          onClose={() => setShowAdd(false)}
+          panelClassName="w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-5 flex flex-col gap-3 max-h-[90vh] overflow-y-auto"
+        >
             <header className="flex items-center justify-between">
-              <h3 className="font-display text-text">Adicionar à coleção</h3>
-              <button onClick={() => setShowAdd(false)} className="text-neutral text-xl leading-none">×</button>
+              <h2 className="font-display text-text">Adicionar à coleção</h2>
+              <DialogCloseButton onClose={() => setShowAdd(false)} />
             </header>
             <input
+              aria-label="Buscar recomendação para adicionar"
+              type="search"
+              enterKeyHint="search"
               autoFocus
               value={addQuery}
               onChange={(e) => setAddQuery(e.target.value)}
               placeholder="Buscar recomendação..."
-              className="rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
+              className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
             />
             <ul className="flex flex-col gap-1 overflow-y-auto">
               {searchResults?.items
@@ -178,7 +194,7 @@ export default function ColecaoDetailPage() {
                     <button
                       onClick={() => addRecommendation.mutate(r.id)}
                       disabled={addRecommendation.isPending}
-                      className="w-full text-left px-3 py-2 rounded-xl hover:bg-surface text-sm text-text disabled:opacity-50"
+                      className="flex min-h-11 w-full items-center text-left px-3 py-2 rounded-xl hover:bg-surface text-sm text-text disabled:opacity-50"
                     >
                       {addRecommendation.isPending && addRecommendation.variables === r.id ? (
                         <span className="inline-flex items-center gap-2"><Spinner /> Adicionando...</span>
@@ -190,35 +206,37 @@ export default function ColecaoDetailPage() {
                 <li className="text-neutral text-sm px-3 py-2">Nada encontrado.</li>
               )}
             </ul>
-          </div>
-        </div>
+        </Dialog>
       )}
 
       {confirmDelete && (
-        <div className="fixed inset-0 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-sm rounded-xl bg-background p-4 shadow-md">
-            <p className="mb-1 font-medium text-text">Excluir coleção?</p>
+        <Dialog
+          label="Excluir coleção?"
+          onClose={() => setConfirmDelete(false)}
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          panelClassName="w-full max-w-sm rounded-xl bg-background p-4 shadow-md max-h-[90vh] overflow-y-auto"
+        >
+            <h2 className="mb-1 font-medium text-text">Excluir coleção?</h2>
             <p className="mb-4 text-sm text-neutral">
               As recomendações não serão apagadas, só deixarão de pertencer a esta coleção.
             </p>
             <div className="flex justify-end gap-2">
               <button
-                className="rounded-lg px-3 py-1.5 text-sm text-neutral"
+                className="min-h-11 rounded-lg px-4 py-1.5 text-sm text-neutral"
                 onClick={() => setConfirmDelete(false)}
               >
                 Cancelar
               </button>
               <button
-                className="rounded-lg bg-destructive px-3 py-1.5 text-sm text-white"
+                className="min-h-11 rounded-lg bg-destructive-bg px-4 py-1.5 text-sm text-white"
                 onClick={handleDelete}
                 disabled={deleteCollection.isPending}
               >
                 {deleteCollection.isPending ? <span className="inline-flex items-center gap-2"><Spinner /> Excluindo...</span> : "Excluir"}
               </button>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
-    </div>
+    </main>
   );
 }

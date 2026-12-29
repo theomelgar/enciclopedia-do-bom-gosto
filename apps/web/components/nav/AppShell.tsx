@@ -8,6 +8,7 @@ import { ProfileAvatarLink } from "./ProfileAvatarLink";
 import Link from "next/link";
 import { Sidebar } from "./Sidebar";
 import { usePathname } from "next/navigation";
+import { Home } from "lucide-react";
 
 // UX_GUIDELINES.md v3 §Layout Desktop — max-w centralizado, aplicado 1x aqui, nunca ad-hoc por página.
 const DETAIL_ROUTES = [/^\/recomendacoes\/[^/]+$/, /^\/locais\/[^/]+$/, /^\/colecao\/[^/]+$/];
@@ -35,10 +36,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             telas do app para o Perfil não sumir fora da Home; no desktop a
             Sidebar já cumpre esse papel. */}
         <header
-          className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-black/5 bg-background/95 px-4 backdrop-blur"
+          className="md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-neutral/20 bg-background/95 px-4 backdrop-blur"
           style={{ paddingTop: "env(safe-area-inset-top)" }}
         >
-          <Link href="/home" className="font-display text-base leading-tight text-primary-accent py-2">
+          {/* Feedback de teste de Theo (2026-12-29): a marca já levava à
+              Home, mas não parecia tocável. Affordance discreta e sempre
+              presente no estado normal — pílula de superfície com borda
+              neutral/75 (≥3:1 nos dois temas), sem sombra, e ícone lucide
+              Home como experimento autorizado por Theo ("pode ficar livre
+              para experimentar"): o ícone diz "isto leva ao início" sem
+              virar botão chamativo. Na Home, a borda em primary-accent
+              marca o estado ativo um pouco mais. Alvo de 44px e foco
+              visível global. */}
+          <Link
+            href="/home"
+            aria-label="Enciclopédia do Bom Gosto — início"
+            aria-current={pathname === "/home" ? "page" : undefined}
+            className={`flex min-h-11 items-center gap-2 rounded-full border bg-surface px-3.5 py-2 font-display text-[15px] leading-tight text-primary-accent transition-transform active:scale-[0.97] ${
+              pathname === "/home" ? "border-primary-accent" : "border-neutral/75"
+            }`}
+          >
+            <Home size={16} strokeWidth={1.75} aria-hidden="true" className="shrink-0" />
             Enciclopédia do Bom Gosto
           </Link>
           <ProfileAvatarLink />

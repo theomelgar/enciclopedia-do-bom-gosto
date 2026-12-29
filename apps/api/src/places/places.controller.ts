@@ -15,8 +15,9 @@ export class PlacesController {
     @Query("bbox") bbox?: string,
     @Query("cursor") cursor?: string,
     @Query("limit") limit?: string,
+    @Query("q") q?: string,
   ) {
-    return this.placesService.list(req.spaceId, { near, radius, bbox, cursor, limit });
+    return this.placesService.list(req.spaceId, { near, radius, bbox, cursor, limit, q });
   }
 
   @Post()

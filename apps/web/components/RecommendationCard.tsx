@@ -69,13 +69,13 @@ export function RecommendationCard({
           </span>
         </div>
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/65 to-transparent" />
       {wantToTry && (
-        <span className="absolute left-2.5 top-2.5 rounded-full bg-amber-300 px-2.5 py-1 text-[11px] font-bold tracking-wide text-amber-950 shadow-sm">
+        <span aria-hidden="true" className="absolute left-2.5 top-2.5 rounded-full bg-amber-300 px-2.5 py-1 text-[11px] font-bold tracking-wide text-amber-950 shadow-sm">
           QUERO IR
         </span>
       )}
-      <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 p-3.5 text-white">
         <p className="line-clamp-2 font-display text-base leading-tight drop-shadow-sm">
           {recommendation.name}
         </p>
@@ -86,19 +86,25 @@ export function RecommendationCard({
         )}
       </div>
       {navigating && (
-        <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-white">
+        <span className="absolute inset-0 flex items-center justify-center bg-black/60 text-white">
           <Spinner className="h-6 w-6" />
         </span>
       )}
     </>
   );
 
+  const accessibleName = wantToTry
+    ? `${recommendation.name} — quero ir`
+    : verdictLine
+      ? `${recommendation.name} — ${verdictLine.replace("★", "nota")} de 5`
+      : recommendation.name;
+
   const className =
-    "group relative block h-44 w-full overflow-hidden rounded-2xl bg-surface text-left shadow-sm transition-transform active:scale-[0.98] disabled:opacity-70";
+    "group relative block h-44 w-full overflow-hidden rounded-2xl bg-surface text-left shadow-sm transition-transform active:scale-[0.98] disabled:opacity-70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent";
 
   if (href) {
     return (
-      <Link href={href} className={className} aria-label={recommendation.name}>
+      <Link href={href} className={className} aria-label={accessibleName}>
         {content}
       </Link>
     );
@@ -110,7 +116,7 @@ export function RecommendationCard({
       onClick={onClick}
       disabled={disabled}
       className={className}
-      aria-label={recommendation.name}
+      aria-label={accessibleName}
       aria-busy={navigating || undefined}
     >
       {content}

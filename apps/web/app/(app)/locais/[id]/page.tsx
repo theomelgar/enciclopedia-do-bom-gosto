@@ -1,7 +1,7 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { PlaceLocationSection } from "@/components/PlaceLocationSection";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DAY_LABEL, usePlace, useUpdatePlace } from "@/hooks/use-place";
 import { DAYS_OF_WEEK, UpdatePlaceInput } from "@ebg/shared-types";
 import { CategoryAutocomplete } from "@/components/CategoryAutocomplete";
@@ -79,20 +79,26 @@ export default function PlacePage() {
   
   const cover = place?.photos?.[0]?.url;
 
+  // Título dinâmico só no cliente, após autenticação (nome privado fora do HTML inicial).
+  useEffect(() => {
+    if (place?.name) document.title = `${place.name} · Enciclopédia do Bom Gosto`;
+  }, [place?.name]);
+
   if (isLoading && !place) return <DetailSkeleton />;
 
   return (
-    <main className="min-h-screen flex flex-col">
+    <main id="conteudo" tabIndex={-1} className="min-h-screen flex flex-col">
         {/* Hero só existe quando há foto real — sem cover, tudo cabe numa linha compacta */}
       {cover && (
         <div className="relative h-40 bg-surface">
-          <img src={cover} alt={place?.name ?? ""} className="h-full w-full object-cover" />
+          <img src={cover} alt="" className="h-full w-full object-cover" />
           <button
+            type="button"
             aria-label="Voltar"
             onClick={() => router.back()}
-            className="absolute top-3 left-3 h-9 w-9 rounded-full bg-background/90 flex items-center justify-center text-lg shadow-sm"
+            className="absolute top-3 left-3 h-11 w-11 rounded-full bg-background/90 flex items-center justify-center text-lg shadow-sm"
           >
-            ←
+            <span aria-hidden="true">←</span>
           </button>
         </div>
       )}
@@ -100,11 +106,11 @@ export default function PlacePage() {
       <div className="p-4 flex flex-col gap-4">
         <header className="flex items-center gap-3">
           {!cover && (
-            <button aria-label="Voltar" onClick={() => router.back()} className="text-2xl shrink-0">
-              ←
+            <button type="button" aria-label="Voltar" onClick={() => router.back()} className="inline-flex h-11 w-11 items-center justify-center text-2xl shrink-0">
+              <span aria-hidden="true">←</span>
             </button>
           )}
-          <span className="h-10 w-10 rounded-lg bg-surface flex items-center justify-center text-xl shrink-0">
+          <span aria-hidden="true" className="h-10 w-10 rounded-lg bg-surface flex items-center justify-center text-xl shrink-0">
             {place?.category?.icon ?? "✨"}
           </span>
           <div className="min-w-0 flex-1">
@@ -121,6 +127,7 @@ export default function PlacePage() {
         )}
         {place && (
           <PlaceLocationSection
+            placeName={place.name}
             address={place.address}
             neighborhood={place.neighborhood}
             city={place.city}
@@ -140,30 +147,35 @@ export default function PlacePage() {
           )}
 
           {ready && (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            <ul aria-label={`Recomendações em ${place.name}`} className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {place.recommendations.map(({ recommendation: rec }) => (
-                <RecommendationCard
-                  key={rec.id}
-                  recommendation={rec}
-                  onClick={() => router.push(`/recomendacoes/${rec.id}`)}
-                />
+                <li key={rec.id}>
+                  <RecommendationCard
+                    recommendation={rec}
+                    onClick={() => router.push(`/recomendacoes/${rec.id}`)}
+                  />
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
 
-        <div className="flex border-b border-black/5 -mx-4 px-4">
+        <div className="flex border-b border-neutral/20 -mx-4 px-4">
           <button
+            type="button"
+            aria-pressed={tab === "info"}
             onClick={() => setTab("info")}
-            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            className={`min-h-11 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
               tab === "info" ? "border-primary-accent text-primary-accent" : "border-transparent text-neutral"
             }`}
           >
             Informações
           </button>
           <button
+            type="button"
+            aria-pressed={tab === "exp"}
             onClick={() => setTab("exp")}
-            className={`px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
+            className={`min-h-11 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
               tab === "exp" ? "border-primary-accent text-primary-accent" : "border-transparent text-neutral"
             }`}
           >
@@ -175,12 +187,15 @@ export default function PlacePage() {
 
         {ready && tab === "info" && (
           <section className="flex flex-col gap-3">
+            <h2 className="sr-only">Informações</h2>
             {place && !showEdit && (
               <button
+                type="button"
+                aria-expanded={showEdit}
                 onClick={openEdit}
-                className="self-start flex items-center gap-1.5 rounded-full bg-surface px-3 py-1.5 text-primary-accent text-sm font-medium"
+                className="min-h-11 self-start flex items-center gap-1.5 rounded-full border border-neutral/75 bg-surface px-4 py-1.5 text-primary-accent text-sm font-medium"
               >
-                <Pencil size={14} /> Editar informações
+                <Pencil size={14} aria-hidden="true" /> Editar informações
               </button>
              )}
 
@@ -189,28 +204,30 @@ export default function PlacePage() {
                 {(place?.phone || place?.whatsapp) && (
                    <div className="flex gap-2 flex-wrap">
                      {place!.whatsapp && (
-                      <a href={`https://wa.me/${place!.whatsapp}`} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface text-sm">
-                        <MessageCircle size={15} /> WhatsApp
+                      <a href={`https://wa.me/${place!.whatsapp}`} aria-label={`WhatsApp de ${place!.name}`} className="flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-xl border border-neutral/75 bg-surface text-sm">
+                        <MessageCircle size={15} aria-hidden="true" /> WhatsApp
                        </a>
                      )}
                      {place!.phone && place!.phone !== place!.whatsapp && (
-                      <a href={`tel:${place!.phone}`} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface text-sm">
-                        <Phone size={15} /> Ligar
+                      <a href={`tel:${place!.phone}`} aria-label={`Ligar para ${place!.name}`} className="flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-xl border border-neutral/75 bg-surface text-sm">
+                        <Phone size={15} aria-hidden="true" /> Ligar
                        </a>
                      )}
                      {place!.website && (
-                      <a href={place!.website} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface text-sm">
-                        <Globe size={15} /> Site
+                      <a href={place!.website} target="_blank" rel="noreferrer" aria-label={`Site de ${place!.name} (abre em nova aba)`} className="flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-xl border border-neutral/75 bg-surface text-sm">
+                        <Globe size={15} aria-hidden="true" /> Site
                        </a>
                      )}
                      {place!.instagram && (
-                      <a href={`https://instagram.com/${place!.instagram}`} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-surface text-sm">
-                        <InstagramIcon size={15} /> Instagram
+                      <a href={`https://instagram.com/${place!.instagram}`} target="_blank" rel="noreferrer" aria-label={`Instagram de ${place!.name} (abre em nova aba)`} className="flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-xl border border-neutral/75 bg-surface text-sm">
+                        <InstagramIcon size={15} aria-hidden="true" /> Instagram
                        </a>
                      )}
                    </div>
                  )}
                 {place?.openingHours && Object.keys(place.openingHours).length > 0 && (
+                  <>
+                  <h3 className="font-display text-base text-text">Horário de funcionamento</h3>
                   <ul className="text-sm text-text flex flex-col gap-0.5">
                     {DAYS_OF_WEEK.map((day) => {
                       const h = place.openingHours?.[day];
@@ -223,6 +240,7 @@ export default function PlacePage() {
                       );
                     })}
                   </ul>
+                  </>
                 )}
                 {place?.notes && <p className="text-text text-sm whitespace-pre-wrap">{place.notes}</p>}
                 {!place?.phone && !place?.whatsapp && !place?.website && !place?.instagram && !place?.notes && !place?.openingHours && (
@@ -235,42 +253,45 @@ export default function PlacePage() {
                <div className="flex flex-col gap-2 rounded-xl bg-surface p-4">
                 {/* Endereço — read-only até o usuário pedir explicitamente pra trocar (evita re-geocodificar sem querer) */}
                 <div className="flex flex-col gap-2">
-                  <span className="text-sm text-neutral">Endereço</span>
+                  <span id="endereco-local-label" className="text-sm text-neutral">Endereço</span>
                   {!editingAddress ? (
                     <button
                       type="button"
+                      aria-expanded={editingAddress}
+                      aria-label={`Alterar endereço de ${place?.name ?? "local"}`}
                       onClick={() => setEditingAddress(true)}
-                      className="flex items-center gap-2 rounded-xl bg-background px-3 py-2 text-sm text-left"
+                      className="flex min-h-11 items-center gap-2 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm text-left"
                     >
-                      <MapPin size={14} className="text-primary-accent shrink-0" />
+                      <MapPin size={14} aria-hidden="true" className="text-primary-accent shrink-0" />
                       <span className="flex-1 truncate text-text">{place?.address ?? "Não informado"}</span>
                       <span className="text-primary-accent shrink-0">alterar</span>
                     </button>
                   ) : (
                     <div className="flex flex-col gap-2">
                       <input
+                        aria-label="Buscar novo endereço"
                         autoFocus
                         value={addressQuery}
                         onChange={(e) => { setAddressQuery(e.target.value); setSelectedAddress(null); setShowManualAddress(false);}}
                         placeholder="Buscar novo endereço..."
-                        className="rounded-xl bg-background px-3 py-2 text-sm"
+                        className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm"
                       />
                       {selectedAddress && (
                         <>
                           <div className="rounded-xl bg-background px-3 py-2 flex justify-between items-center gap-2">
                             <span className="flex items-center gap-1.5 text-sm text-text min-w-0">
-                              <MapPin size={14} className="text-primary-accent shrink-0" />
+                              <MapPin size={14} aria-hidden="true" className="text-primary-accent shrink-0" />
                               <span className="truncate">{selectedAddress.label}</span>
                             </span>
                             <button
                               type="button"
                               onClick={() => setSelectedAddress(null)}
-                              className="text-sm text-primary-accent shrink-0"
+                              className="min-h-11 px-2 text-sm text-primary-accent shrink-0"
                             >
                               Trocar
                             </button>
                           </div>
-                          <PlaceMap latitude={selectedAddress.latitude} longitude={selectedAddress.longitude} height={160} />
+                          <PlaceMap latitude={selectedAddress.latitude} longitude={selectedAddress.longitude} height={160} label={`Mapa do endereço selecionado: ${selectedAddress.label}`} />
                         </>
                       )}
                       {!selectedAddress && addressSearch.data && addressSearch.data.length > 0 && (
@@ -280,7 +301,7 @@ export default function PlacePage() {
                               key={s.id}
                               type="button"
                               onClick={() => setSelectedAddress(s)}
-                              className="text-left rounded-xl bg-background px-3 py-2 text-sm hover:bg-background/70"
+                              className="min-h-11 text-left rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm hover:bg-background/70"
                             >
                               {s.label}
                             </button>
@@ -296,18 +317,20 @@ export default function PlacePage() {
                             {!showManualAddress ? (
                               <button
                                 type="button"
+                                aria-expanded={showManualAddress}
                                 onClick={() => setShowManualAddress(true)}
-                                className="text-left text-sm text-primary-accent"
+                                className="min-h-11 text-left text-sm text-primary-accent"
                               >
                                 Digitar endereço manualmente
                               </button>
                             ) : (
                               <input
+                                aria-label="Endereço manual"
                                 autoFocus
                                 value={manualAddress}
                                 onChange={(e) => setManualAddress(e.target.value)}
                                 placeholder="Endereço (sem mapa — geocodificação manual)"
-                                className="rounded-xl bg-background px-3 py-2 text-sm"
+                                className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm"
                               />
                             )}
                           </div>
@@ -320,9 +343,9 @@ export default function PlacePage() {
                           setShowManualAddress(false);
                           setManualAddress("");
                           setAddressQuery(place?.address ?? "");
-                        }}                        className="self-start text-sm text-neutral"
+                        }}                        className="min-h-11 self-start px-2 text-sm text-neutral"
                       >
-                        cancelar troca de endereço
+                        Cancelar troca de endereço
                       </button>
                     </div>
                   )}
@@ -333,15 +356,19 @@ export default function PlacePage() {
                   onChange={(name) => setForm((f) => ({ ...f, categoryName: name }))}
                   useSearch={usePlaceCategories}
                 />                <input
+                  aria-label="Telefone ou WhatsApp"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
                   placeholder="Telefone / WhatsApp"
                   value={form.phone ?? ""}
                   onChange={(e) => {
                     const v = e.target.value;
                     setForm((f) => ({ ...f, phone: v, ...(sameAsPhone ? { whatsapp: v } : {}) }));
                   }}
-                  className="rounded-xl bg-background px-3 py-2 text-sm"
+                  className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm"
                 />
-                <label className="flex items-center gap-2 text-sm text-neutral">
+                <label className="flex min-h-11 items-center gap-2 text-sm text-neutral">
                   <input
                     type="checkbox"
                     checked={sameAsPhone}
@@ -353,21 +380,22 @@ export default function PlacePage() {
                   WhatsApp é o mesmo número
                 </label>
                 {!sameAsPhone && (
-                  <input placeholder="WhatsApp" {...field("whatsapp")} className="rounded-xl bg-background px-3 py-2 text-sm" />
+                  <input aria-label="WhatsApp" type="tel" inputMode="tel" placeholder="WhatsApp" {...field("whatsapp")} className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm" />
                 )}
-                <input placeholder="Instagram (usuário, sem @)" {...field("instagram")} className="rounded-xl bg-background px-3 py-2 text-sm" />
-                <input placeholder="Site" {...field("website")} className="rounded-xl bg-background px-3 py-2 text-sm" />
-                <textarea placeholder="Notas" {...field("notes")} className="rounded-xl bg-background px-3 py-2 text-sm" />
+                <input aria-label="Instagram, usuário sem arroba" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="Instagram (usuário, sem @)" {...field("instagram")} className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm" />
+                <input aria-label="Site" type="url" inputMode="url" placeholder="Site" {...field("website")} className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm" />
+                <textarea aria-label="Notas do local" placeholder="Notas" {...field("notes")} className="min-h-11 rounded-xl border border-neutral/75 bg-background px-3 py-2 text-sm" />
                 <div className="flex flex-col gap-1">
-                  <span className="text-sm text-neutral">Horário de funcionamento</span>
+                  <h3 className="text-sm text-neutral">Horário de funcionamento</h3>
                   {DAYS_OF_WEEK.map((day) => {
                     const h = form.openingHours?.[day];
                     const closed = h === null || h === undefined;
                     return (
                       <div key={day} className="flex items-center gap-2 text-sm">
                         <span className="w-16 shrink-0 text-text">{DAY_LABEL[day]}</span>
-                        <label className="flex items-center gap-1 text-neutral">
+                        <label className="flex min-h-11 items-center gap-2 text-neutral">
                           <input
+                            aria-label={`${DAY_LABEL[day]} aberto`}
                             type="checkbox"
                             checked={!closed}
                             onChange={(e) =>
@@ -385,6 +413,7 @@ export default function PlacePage() {
                         {!closed && (
                           <>
                             <input
+                              aria-label={`${DAY_LABEL[day]} abre às`}
                               type="time"
                               value={h?.open ?? "09:00"}
                               onChange={(e) =>
@@ -393,10 +422,11 @@ export default function PlacePage() {
                                   openingHours: { ...f.openingHours, [day]: { open: e.target.value, close: h?.close ?? "18:00" } },
                                 }))
                               }
-                              className="rounded-lg bg-background px-2 py-1"
+                              className="min-h-11 rounded-lg border border-neutral/75 bg-background px-2 py-1"
                             />
-                            <span className="text-neutral">–</span>
+                            <span aria-hidden="true" className="text-neutral">–</span>
                             <input
+                              aria-label={`${DAY_LABEL[day]} fecha às`}
                               type="time"
                               value={h?.close ?? "18:00"}
                               onChange={(e) =>
@@ -405,7 +435,7 @@ export default function PlacePage() {
                                   openingHours: { ...f.openingHours, [day]: { open: h?.open ?? "09:00", close: e.target.value } },
                                 }))
                               }
-                              className="rounded-lg bg-background px-2 py-1"
+                              className="min-h-11 rounded-lg border border-neutral/75 bg-background px-2 py-1"
                             />
                           </>
                         )}
@@ -415,14 +445,15 @@ export default function PlacePage() {
                 </div>
                 <div className="flex gap-2 mt-1">
                   <button
+                    type="button"
                     disabled={updatePlace.isPending}
                     onClick={handleSaveWithAddress}
-                    className="flex-1 rounded-xl bg-primary text-white py-2 text-sm disabled:opacity-60"
+                    className="min-h-11 flex-1 rounded-xl bg-primary text-white py-2 text-sm disabled:opacity-60"
                   >
                     {updatePlace.isPending ? "Salvando..." : "Salvar"}
                   </button>
-                  <button onClick={() => setShowEdit(false)} className="text-neutral text-sm px-3">
-                    cancelar
+                  <button type="button" onClick={() => setShowEdit(false)} className="min-h-11 text-neutral text-sm px-3">
+                    Cancelar
                   </button>
                 </div>
               </div>
@@ -432,16 +463,21 @@ export default function PlacePage() {
 
         {ready && tab === "exp" && (
           <section className="flex flex-col gap-2">
+            <h2 className="sr-only">Experiências</h2>
             {place && place.experiences?.length === 0 && <p className="text-neutral text-sm">Nenhuma experiência ainda.</p>}
-            {place?.experiences?.map((exp) => (
+            {place?.experiences && place.experiences.length > 0 && (
+              <ul aria-label={`Experiências em ${place.name}`} className="flex flex-col gap-2">
+            {place.experiences.map((exp) => (
+             <li key={exp.id}>
              <button
-                key={exp.id}
+                type="button"
+                aria-label={`Experiência de ${exp.author.name} em ${exp.recommendation.name}, nota ${exp.rating} de 5`}
                 onClick={() => router.push(`/recomendacoes/${exp.recommendation.id}`)}
-                className="w-full rounded-xl bg-surface px-4 py-3 text-left transition-colors hover:bg-surface/80"
+                className="min-h-11 w-full rounded-xl border border-neutral/20 bg-surface px-4 py-3 text-left transition-colors hover:bg-surface/80"
               >
                 <div className="flex gap-3">
                   {/* Avatar */}
-                  <span className="h-10 w-10 rounded-full overflow-hidden bg-background ring-1 ring-black/5 flex items-center justify-center shrink-0">
+                  <span className="h-10 w-10 rounded-full overflow-hidden bg-background ring-1 ring-neutral/20 flex items-center justify-center shrink-0">
                     {exp.author.avatarUrl ? (
                       <img
                         src={exp.author.avatarUrl}
@@ -449,7 +485,7 @@ export default function PlacePage() {
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <User size={18} className="text-neutral" />
+                      <User size={18} aria-hidden="true" className="text-neutral" />
                     )}
                   </span>
                   
@@ -462,9 +498,10 @@ export default function PlacePage() {
                       <span className="flex items-center gap-1 shrink-0 text-sm text-text">
                         <Star
                           size={14}
-                          className="fill-amber-400 text-amber-400"
+                          aria-hidden="true"
+                          className="fill-amber-700 text-amber-700 dark:fill-amber-400 dark:text-amber-400"
                         />
-                        <span>{exp.rating}</span>
+                        <span>{exp.rating}<span className="sr-only"> de 5</span></span>
                       </span>
                     </div>
                   
@@ -482,8 +519,10 @@ export default function PlacePage() {
                   </div>
                 </div>
               </button>
-
+             </li>
             ))}
+              </ul>
+            )}
           </section>
         )}
       </div>

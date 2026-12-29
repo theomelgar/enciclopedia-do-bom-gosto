@@ -4,6 +4,7 @@ import { PlaceMap } from "@/components/PlaceMap";
 import { MapPin } from "lucide-react";
 
 interface PlaceLocationSectionProps {
+  placeName?: string;
   address?: string | null;
   neighborhood?: string | null;
   city?: string | null;
@@ -14,6 +15,7 @@ interface PlaceLocationSectionProps {
 }
 
 export function PlaceLocationSection({
+  placeName,
   address,
   neighborhood,
   city,
@@ -47,7 +49,8 @@ export function PlaceLocationSection({
           <a  href={directionsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="self-start rounded-full bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm"
+            aria-label={placeName ? `Como chegar em ${placeName} (abre em nova aba)` : "Como chegar (abre em nova aba)"}
+            className="inline-flex min-h-11 items-center self-start rounded-full bg-primary px-4 py-2 text-sm font-medium text-white shadow-sm"
           >
             Como chegar
           </a>
@@ -58,15 +61,17 @@ export function PlaceLocationSection({
 
   return (
     <div className="-mx-4 relative">
-      <PlaceMap latitude={latitude!} longitude={longitude!} height={320} />
+      <PlaceMap latitude={latitude!} longitude={longitude!} height={320} label={placeName ? `Mapa de ${placeName}` : "Mapa do local"} />
 
       {shortAddress && (
         <button
+          type="button"
+          aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="absolute top-3 left-3 z-10 max-w-[calc(100%-90px)] rounded-2xl bg-background/95 px-3 py-1.5 text-left text-sm text-text shadow-sm"
+          className="absolute top-3 left-3 z-10 min-h-11 max-w-[calc(100%-90px)] rounded-2xl bg-background/95 px-3 py-1.5 text-left text-sm text-text shadow-sm"
         >
           <span className={`flex items-start gap-1.5 ${expanded ? "whitespace-normal" : ""}`}>
-            <MapPin size={14} strokeWidth={1.75} className="mt-0.5 shrink-0 text-neutral" />
+            <MapPin size={14} strokeWidth={1.75} aria-hidden="true" className="mt-0.5 shrink-0 text-neutral" />
             <span className={expanded ? "block whitespace-normal" : "block truncate"}>
               {expanded ? fullAddress : shortAddress}
             </span>
@@ -78,7 +83,8 @@ export function PlaceLocationSection({
       <a  href={directionsUrl!}
         target="_blank"
         rel="noopener noreferrer"
-        className="absolute bottom-3 left-3 z-10 rounded-full bg-primary px-4 py-2 text-sm font-medium text-white shadow-md"
+        aria-label={placeName ? `Como chegar em ${placeName} (abre em nova aba)` : "Como chegar (abre em nova aba)"}
+        className="absolute bottom-3 left-3 z-10 inline-flex min-h-11 items-center rounded-full bg-primary px-4 py-2 text-sm font-medium text-white shadow-md"
       >
         Como chegar
       </a>

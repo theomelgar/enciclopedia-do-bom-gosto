@@ -56,7 +56,7 @@ export default function CallbackPage() {
 
   if (failed) {
     return (
-      <main className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background p-6 text-center">
+      <main id="conteudo" tabIndex={-1} className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background p-6 text-center">
         <h1 className="font-display text-xl text-primary-accent">Este link não funcionou</h1>
         <p className="max-w-sm text-sm text-neutral">
           Ele pode ter expirado ou já ter sido usado. Peça um novo link para entrar.
@@ -67,20 +67,13 @@ export default function CallbackPage() {
         >
           Pedir novo link
         </Link>
-        <Link href="/login" className="text-sm text-primary-accent">
-          Voltar ao login
-        </Link>
       </main>
     );
   }
 
   return (
-    <main
-      role="status"
-      aria-label="Entrando"
-      className="min-h-screen flex flex-col items-center justify-center gap-5 bg-background p-6"
-    >
-      <div className="flex w-full max-w-sm flex-col items-center gap-4">
+    <main id="conteudo" tabIndex={-1} className="min-h-screen flex flex-col items-center justify-center gap-5 bg-background p-6">
+      <div role="status" aria-label="Entrando" className="flex w-full max-w-sm flex-col items-center gap-4">
         <Skeleton className="h-8 w-3/4" />
         <Skeleton className="h-12 w-full rounded-xl" />
         <span className="inline-flex items-center gap-2 text-sm text-neutral">

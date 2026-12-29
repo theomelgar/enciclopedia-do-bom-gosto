@@ -19,6 +19,11 @@ function initials(name: string | undefined): string | null {
 // persistente (AppShell), decisão de Theo em 2026-12-29 para a barra
 // inferior voltar ao máximo de 5 alvos (UX_GUIDELINES §Navegação).
 // Alvo de toque de 44px; foto se existir, senão iniciais ou ícone lucide.
+// Feedback de teste de Theo (2026-12-29): o avatar precisava parecer botão
+// sempre, no estado normal — não só quando o Perfil já está selecionado.
+// Affordance discreta: círculo visual de 44px com fundo de superfície e
+// borda fina neutral/75 (≥3:1 contra o fundo nos dois temas); o estado
+// ativo continua mais marcado, com borda mais grossa em primary-accent.
 export function ProfileAvatarLink() {
   const pathname = usePathname();
   const { data: me } = useMe();
@@ -34,8 +39,8 @@ export function ProfileAvatarLink() {
       className="flex h-11 w-11 items-center justify-center rounded-full active:scale-[0.97] transition-transform"
     >
       <span
-        className={`flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-surface text-xs font-medium text-primary-accent ${
-          active ? "ring-2 ring-primary-accent" : "ring-1 ring-black/5"
+        className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-surface text-xs font-medium text-primary-accent ${
+          active ? "border-2 border-primary-accent" : "border border-neutral/75"
         }`}
       >
         {avatar?.url ? (

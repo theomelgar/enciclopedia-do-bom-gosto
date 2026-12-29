@@ -28,21 +28,24 @@ useEffect(() => {
   }
 
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-6 gap-4 bg-background">
+    <main id="conteudo" tabIndex={-1} className="min-h-screen flex flex-col items-center justify-center p-6 gap-4 bg-background">
       <h1 className="font-display text-xl text-primary-accent">Definir nova senha</h1>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3 w-full max-w-sm">
+        <label className="sr-only" htmlFor="new-password">Nova senha</label>
         <input
+          id="new-password"
           type="password"
+          autoComplete="new-password"
           required
           placeholder="Nova senha"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          className="rounded-xl bg-surface px-4 py-3 text-text"
+          className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text"
         />
         <button type="submit" disabled={status === "saving"} className="rounded-xl bg-primary text-white py-3">
           {status === "saving" ? "Salvando..." : "Salvar"}
         </button>
-        {status === "error" && <p className="text-destructive text-sm">Link expirado — peça um novo reset.</p>}
+        {status === "error" && <p role="alert" className="text-destructive text-sm">Link expirado — peça um novo reset.</p>}
       </form>
     </main>
   );

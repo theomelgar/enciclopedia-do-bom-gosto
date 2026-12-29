@@ -64,11 +64,11 @@ export default function LoginPage() {
     router.push("/home");
   }
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center p-6 gap-6 bg-background">
+    <main id="conteudo" tabIndex={-1} className="min-h-screen flex flex-col items-center justify-center p-6 gap-6 bg-background">
       <h1 className="font-display text-2xl text-primary-accent">Enciclopédia do Bom Gosto</h1>
 
       {status === "sent" ? (
-        <p className="text-center text-text">
+        <p role="status" className="text-center text-text">
           Link enviado pra <strong>{email}</strong>. Confira sua caixa de entrada.
         </p>
       ) : !showMagicLink ? (
@@ -77,26 +77,32 @@ export default function LoginPage() {
             type="button"
             onClick={handlePasskeyLogin}
             disabled={status === "sending"}
-            className="rounded-xl bg-surface text-text py-3 font-medium border border-black/10 disabled:opacity-60"
+            className="rounded-xl bg-surface text-text py-3 font-medium border border-neutral/75 disabled:opacity-60"
           >
             Entrar com passkey
           </button>
           <div className="text-center text-neutral text-xs">ou</div>
+          <label className="sr-only" htmlFor="login-email">E-mail</label>
           <input
+            id="login-email"
             type="email"
+            autoComplete="email"
             required
             placeholder="seu@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
+            className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
           />
+          <label className="sr-only" htmlFor="login-password">Senha</label>
           <input
+            id="login-password"
             type="password"
+            autoComplete="current-password"
             required
             placeholder="Senha"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
+            className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
           />
           <button
             type="submit"
@@ -105,31 +111,34 @@ export default function LoginPage() {
           >
             {status === "sending" && <Spinner />}{status === "sending" ? "Entrando..." : "Entrar"}
           </button>
-          {status === "error" && <p className="text-destructive text-sm">{error}</p>}
+          {status === "error" && <p role="alert" className="text-destructive text-sm">{error}</p>}
           <button
             type="button"
             onClick={() => { setShowMagicLink(true); setStatus("idle"); setError(""); }}
-            className="text-sm text-primary-accent"
+            className="min-h-11 text-sm text-primary-accent"
           >
             ou receba um link por e-mail
           </button>
           <button
             type="button"
             onClick={handleForgotPassword}
-            className="text-sm text-neutral"
+            className="min-h-11 text-sm text-neutral"
           >
             esqueci minha senha
           </button>
         </form>
       ) : (
         <form onSubmit={handleMagicLink} className="flex flex-col gap-3 w-full max-w-sm">
+          <label className="sr-only" htmlFor="magic-email">E-mail</label>
           <input
+            id="magic-email"
             type="email"
+            autoComplete="email"
             required
             placeholder="seu@email.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
+            className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
           />
           <button
             type="submit"
@@ -139,12 +148,12 @@ export default function LoginPage() {
             {status === "sending" && <Spinner />}{status === "sending" ? "Enviando..." : "Entrar com link mágico"}
           </button>
           {status === "error" && (
-            <p className="text-destructive text-sm">Não deu certo — tenta de novo.</p>
+            <p role="alert" className="text-destructive text-sm">Não deu certo — tenta de novo.</p>
           )}
           <button
             type="button"
             onClick={() => { setShowMagicLink(false); setStatus("idle"); }}
-            className="text-sm text-neutral"
+            className="min-h-11 text-sm text-neutral"
           >
             voltar pro login com senha
           </button>
