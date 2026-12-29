@@ -30,6 +30,10 @@ export default function ColecaoDetailPage() {
   // Loading granular: nome/capa podem vir da lista já lida (placeholder);
   // só o conteúdo espera o detalhe. Ações só com o dado real em mãos.
   const ready = !!collection && !isPlaceholderData;
+  // Com placeholder semeado da lista, isLoading é falso (já há data), mas os
+  // itens ainda estão carregando — o skeleton dos cards precisa aparecer
+  // também nesse estado, senão a área dos itens fica vazia até o detalhe chegar.
+  const contentLoading = isLoading || isPlaceholderData;
   const updateCollection = useUpdateCollection(id);
   const deleteCollection = useDeleteCollection();
 
@@ -123,7 +127,7 @@ export default function ColecaoDetailPage() {
 
       {/* recommendations vinculadas — 1º slot é sempre o tile grande de adicionar.
           Só esta parte carrega: cabeçalho e chips acima ficam estáveis. */}
-      <div className="flex flex-col gap-2 px-4" aria-busy={isLoading}>
+      <div className="flex flex-col gap-2 px-4" aria-busy={contentLoading}>
         <button
           onClick={() => setShowAdd(true)}
           disabled={!ready}
@@ -135,7 +139,7 @@ export default function ColecaoDetailPage() {
         {error && !ready && (
           <ErrorState message="Não achei essa coleção." onRetry={() => refetch()} />
         )}
-        {isLoading && <RecommendationCardsSkeleton />}
+        {contentLoading && !error && <RecommendationCardsSkeleton />}
         {ready && collection.recommendations.length === 0 && (
           <p className="text-sm text-neutral text-center py-2">Nenhuma recomendação nesta coleção ainda.</p>
         )}
