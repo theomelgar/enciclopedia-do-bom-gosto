@@ -336,15 +336,19 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
     return deleted;
   }
 
+  // Veredito editável a qualquer momento (Theo, 2026-12-29 às
+  // 20:23–20:25: sugerido pela nota, pessoa confirma ou altera, "não
+  // precisa ficar também bloqueado"). Alterar não reinicia a data da
+  // primeira experiência.
   async setVerdict(spaceId: string, id: string, dto: SetVerdictInput) {
-    await this.prisma.recommendation.findFirstOrThrow({ where: { id, spaceId } });
+    const current = await this.prisma.recommendation.findFirstOrThrow({ where: { id, spaceId } });
     return this.prisma.recommendation.update({
       where: { id },
       data: {
         verdict: dto.verdict,
         status: "EXPERIENCED",
-        firstExperiencedAt: new Date(),
-        lastExperiencedAt: new Date(),
+        firstExperiencedAt: current.firstExperiencedAt ?? new Date(),
+        lastExperiencedAt: current.lastExperiencedAt ?? new Date(),
       },
     });
   }

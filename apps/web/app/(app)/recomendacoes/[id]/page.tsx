@@ -39,6 +39,16 @@ const VERDICT_LABEL: Record<string, string> = {
   EMERGENCY_ONLY: "Só em emergência",
   NOT_RECOMMEND: "Não recomendo",
 };
+// Veredito sugerido pela nota (Theo, 2026-12-29 às 20:23–20:25):
+// 4–5 Recomendo, 3 Só em emergência, 1–2 Não recomendo. É sugestão
+// pré-selecionada, a pessoa confirma ou altera — e pode alterar de
+// novo a qualquer momento, sem bloqueio.
+function suggestedVerdict(rating: number | string | null | undefined): Verdict {
+  const rounded = Math.round(Number(rating ?? 5));
+  if (rounded >= 4) return "RECOMMEND";
+  if (rounded === 3) return "EMERGENCY_ONLY";
+  return "NOT_RECOMMEND";
+}
 const TABS = [
   { key: "onde", label: "Onde" },
   { key: "comprar", label: "Comprar" },
@@ -386,14 +396,21 @@ function RecommendationDetailContent() {
 
         {rec.description && <p className="text-text">{rec.description}</p>}
 
-        {!rec.verdict && !showVerdictForm && (
+        {!showVerdictForm && (
           <button
             type="button"
             aria-expanded={showVerdictForm}
-            onClick={() => setShowVerdictForm(true)}
-            className="min-h-11 rounded-xl bg-primary text-white py-3 font-medium"
+            onClick={() => {
+              setVerdictValue((rec.verdict as Verdict | null) ?? suggestedVerdict(rec.rating));
+              setShowVerdictForm(true);
+            }}
+            className={
+              rec.verdict
+                ? "min-h-11 self-start rounded-full border border-neutral/75 bg-surface px-4 py-1.5 text-sm font-medium text-primary-accent"
+                : "min-h-11 rounded-xl bg-primary text-white py-3 font-medium"
+            }
           >
-            Já experimentei — dar veredito
+            {rec.verdict ? "Alterar veredito" : "Já experimentei — dar veredito"}
           </button>
         )}
 
@@ -416,15 +433,26 @@ function RecommendationDetailContent() {
               ))}
             </div>
             <p className="text-sm text-neutral text-center">
-              A nota é calculada pela média das suas experiências.
+              {rec.rating
+                ? `Sugerido pela sua nota média: ${VERDICT_LABEL[suggestedVerdict(rec.rating)]}. Confirme ou altere — dá para mudar quando quiser.`
+                : "A nota é calculada pela média das suas experiências."}
             </p>
-            <button
-              disabled={setVerdict.isPending}
-              onClick={() => setVerdict.mutate({ verdict }, { onSuccess: () => setShowVerdictForm(false) })}
-              className="min-h-11 rounded-xl bg-primary text-white py-3 font-medium disabled:opacity-60"
-            >
-              {setVerdict.isPending ? "Salvando..." : "Confirmar"}
-            </button>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowVerdictForm(false)}
+                className="min-h-11 flex-1 rounded-xl border border-neutral/75 bg-background py-3 font-medium text-text"
+              >
+                Cancelar
+              </button>
+              <button
+                disabled={setVerdict.isPending}
+                onClick={() => setVerdict.mutate({ verdict }, { onSuccess: () => setShowVerdictForm(false) })}
+                className="min-h-11 flex-1 rounded-xl bg-primary text-white py-3 font-medium disabled:opacity-60"
+              >
+                {setVerdict.isPending ? "Salvando..." : "Confirmar"}
+              </button>
+            </div>
           </div>
         )}
 
