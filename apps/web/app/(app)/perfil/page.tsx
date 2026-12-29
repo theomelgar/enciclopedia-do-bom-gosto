@@ -8,6 +8,13 @@ import { useTheme } from "next-themes";
 import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User, KeyRound, Copy, CalendarRange } from "lucide-react";
 import Link from "next/link";
 import { useApiTokens, useCreateApiToken, useRevokeApiToken } from "@/hooks/use-api-tokens";
+import {
+  seasonalEnabled,
+  setSeasonalEnabled,
+  seasonalGranularity,
+  setSeasonalGranularity,
+  type SeasonalGranularity,
+} from "@/lib/seasonal";
 import { RowsSkeleton, Spinner } from "@/components/Skeleton";
 import { useMe } from "@/hooks/use-me";
 import { useRemoveAvatar, useUploadAvatar } from "@/hooks/use-profile";
@@ -36,6 +43,15 @@ export default function PerfilPage() {
   const [tokenName, setTokenName] = useState("");
   const [newToken, setNewToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  // Sazonalidade configurável (Theo, 2026-12-29 às 20:03: "Deixa
+  // configurado para a pessoa poder escolher."): liga/desliga e mês ou
+  // dia, aqui no Perfil; a sugestão aparece na Home.
+  const [seasonalOn, setSeasonalOn] = useState(true);
+  const [granularity, setGranularity] = useState<SeasonalGranularity>("month");
+  useEffect(() => {
+    setSeasonalOn(seasonalEnabled());
+    setGranularity(seasonalGranularity());
+  }, []);
   useEffect(() => setMounted(true), []);
 
   async function handleSignOut() {
@@ -59,6 +75,14 @@ export default function PerfilPage() {
     <main id="conteudo" tabIndex={-1} className="min-h-screen p-4 flex flex-col gap-6 md:max-w-lg md:mx-auto md:pt-10">
       <header>
         <h1 className="font-display text-xl text-text">Perfil</h1>
+        {/* Perfil como ambiente de configuração (Theo, 2026-12-29 às
+            20:04: "Você vai ter que criar então um perfil, um ambiente de
+            configuração, certo?"): seções escritas e claras — conta e
+            foto, espaço e membros, retrospectiva, sugestões da época,
+            acesso para agentes, segurança e aparência. */}
+        <p className="mt-1 text-sm text-neutral">
+          Sua conta e as configurações da enciclopédia, num lugar só.
+        </p>
       </header>
       <section className="flex items-center gap-4">
         {/* Clicar na foto amplia (Lightbox); trocar é só pelo botão
@@ -123,7 +147,7 @@ export default function PerfilPage() {
         </div>
       </section>
       <section>
-        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Espaço</h2>
+        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Espaço e membros</h2>
         {isLoading && <RowsSkeleton count={2} label="Carregando membros do espaço" />}
         <ul className="flex flex-col gap-1">
           {members?.map((m) => (
@@ -145,12 +169,70 @@ export default function PerfilPage() {
       </section>
       <section>
         <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Retrospectiva</h2>
+        <p className="mb-3 text-sm text-neutral">
+          Seu ano em números calmos, mês a mês, só com os dados do seu espaço.
+        </p>
         <Link
           href="/retrospectiva"
           className="flex min-h-11 items-center gap-2 rounded-xl bg-surface px-4 py-3 text-sm font-medium text-primary-accent"
         >
           <CalendarRange size={16} aria-hidden="true" /> Ver a retrospectiva do ano
         </Link>
+      </section>
+      <section>
+        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Sugestões da época</h2>
+        <p className="mb-3 text-sm text-neutral">
+          Na Home, lembrar o que você viveu bem nesta época em anos
+          passados. Você escolhe: pelo mês ou pelo dia.
+        </p>
+        <div className="flex gap-2" role="group" aria-label="Sugestões da época ligadas ou desligadas">
+          {([
+            [true, "Ligadas"],
+            [false, "Desligadas"],
+          ] as const).map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              aria-pressed={seasonalOn === value}
+              onClick={() => {
+                setSeasonalOn(value);
+                setSeasonalEnabled(value);
+              }}
+              className={`min-h-11 flex-1 rounded-xl px-4 text-sm ${
+                seasonalOn === value
+                  ? "bg-primary font-semibold text-white"
+                  : "border border-neutral/75 bg-surface text-text"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {seasonalOn && (
+          <div className="mt-2 flex gap-2" role="group" aria-label="Granularidade das sugestões da época">
+            {([
+              ["month", "Por mês"],
+              ["day", "Por dia"],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={granularity === value}
+                onClick={() => {
+                  setGranularity(value);
+                  setSeasonalGranularity(value);
+                }}
+                className={`min-h-11 flex-1 rounded-xl px-4 text-sm ${
+                  granularity === value
+                    ? "bg-primary font-semibold text-white"
+                    : "border border-neutral/75 bg-surface text-text"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
       <section>
         <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Acesso para agentes</h2>

@@ -13,6 +13,7 @@ import { Folder, ImageIcon, CheckCircle2, Bookmark } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { openQuickAdd } from "@/lib/quick-add";
 import { useRetrospective } from "@/hooks/use-retrospective";
+import { seasonalEnabled, setSeasonalEnabled, seasonalGranularity } from "@/lib/seasonal";
 
 export default function HomePage() {
   const router = useRouter();
@@ -44,12 +45,14 @@ export default function HomePage() {
   const currentYear = new Date().getFullYear();
   const currentMonth = new Date().getMonth();
   const [seasonalOn, setSeasonalOn] = useState(true);
+  const [granularity, setGranularity] = useState<"month" | "day">("month");
   useEffect(() => {
-    setSeasonalOn(window.localStorage.getItem("ebg-sazonal") !== "off");
+    setSeasonalOn(seasonalEnabled());
+    setGranularity(seasonalGranularity());
   }, []);
   function toggleSeasonal() {
     setSeasonalOn((v) => {
-      window.localStorage.setItem("ebg-sazonal", v ? "off" : "on");
+      setSeasonalEnabled(!v);
       return !v;
     });
   }
@@ -58,10 +61,14 @@ export default function HomePage() {
   const seasonal = useMemo(() => {
     const seen = new Set<string>();
     return [...(lastYear.data?.experiences ?? []), ...(twoYearsAgo.data?.experiences ?? [])]
-      .filter(
-        (e) =>
-          new Date(e.visitedAt).getUTCMonth() === currentMonth && Number(e.rating) >= 4,
-      )
+      .filter((e) => {
+        const d = new Date(e.visitedAt);
+        const samePeriod =
+          granularity === "day"
+            ? d.getUTCMonth() === currentMonth && d.getUTCDate() === new Date().getDate()
+            : d.getUTCMonth() === currentMonth;
+        return samePeriod && Number(e.rating) >= 4;
+      })
       .sort((a, b) => Number(b.rating) - Number(a.rating))
       .filter((e) => {
         if (seen.has(e.recommendation.id)) return false;
@@ -69,7 +76,7 @@ export default function HomePage() {
         return true;
       })
       .slice(0, 4);
-  }, [lastYear.data, twoYearsAgo.data, currentMonth]);
+  }, [lastYear.data, twoYearsAgo.data, currentMonth, granularity]);
 
   const [isPending, startTransition] = useTransition();
   const [navigatingId, setNavigatingId] = useState<string | null>(null);
@@ -157,7 +164,7 @@ export default function HomePage() {
           {seasonalOn && seasonal.length > 0 && (
             <>
               <p className="mb-3 text-sm text-neutral">
-                Você viveu bem neste mês em anos passados. Vale repetir?
+                {granularity === "day" ? "Você viveu bem neste dia em anos passados. Vale repetir?" : "Você viveu bem neste mês em anos passados. Vale repetir?"}
               </p>
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {seasonal.map((e) => (
