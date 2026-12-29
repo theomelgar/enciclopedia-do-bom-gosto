@@ -8,7 +8,9 @@ export interface NavItem {
   match: (pathname: string) => boolean;
 }
 
-// Ordem fixa: [Início, Buscar, Coleções, Perfil] — BottomBar insere o "+" entre os 2 primeiros e os 2 últimos.
+// Ordem fixa: [Início, Buscar, Coleções, Perfil]. A BottomBar mobile usa
+// Início/Buscar + "+" central + Coleções/Perto (5 alvos); o Perfil fica no
+// avatar do topo no mobile e no rodapé da Sidebar no desktop.
 export const NAV_ITEMS: NavItem[] = [
   { key: "home", label: "Início", href: "/home", icon: Home, match: (p) => p === "/home" },
   { key: "busca", label: "Buscar", href: "/busca", icon: Search, match: (p) => p.startsWith("/busca") },

@@ -96,7 +96,7 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center bg-black/40">
       <div className="w-full sm:max-w-md bg-background rounded-t-2xl sm:rounded-2xl p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] flex flex-col gap-4 max-h-[90vh] overflow-y-auto">
         <header className="flex items-center justify-between">
-          <h2 className="font-display text-lg text-primary">Nova recomendação</h2>
+          <h2 className="font-display text-lg text-primary-accent">Nova recomendação</h2>
           <button aria-label="Fechar" onClick={onClose} className="text-neutral text-xl leading-none">
             ×
           </button>
@@ -199,7 +199,7 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
                 placeholder="Ex: jantar, delivery"
                 className="flex-1 rounded-xl bg-surface px-4 py-3 text-text placeholder:text-neutral"
               />
-              <button onClick={addKeyword} className="rounded-xl bg-surface px-4 text-primary font-medium">
+              <button onClick={addKeyword} className="rounded-xl bg-surface px-4 text-primary-accent font-medium">
                 +
               </button>
             </div>

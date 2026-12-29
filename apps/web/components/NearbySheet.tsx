@@ -19,7 +19,7 @@ export function NearbySheet({ onClose }: { onClose: () => void }) {
     <div className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center bg-black/40">
       <div className="w-full sm:max-w-lg bg-background rounded-t-2xl sm:rounded-2xl p-5 flex flex-col gap-3 max-h-[90vh]">
         <header className="flex items-center justify-between">
-          <h2 className="font-display text-lg text-primary">Perto de mim</h2>
+          <h2 className="font-display text-lg text-primary-accent">Perto de mim</h2>
           <button aria-label="Fechar" onClick={onClose} className="text-neutral text-xl leading-none">×</button>
         </header>
 

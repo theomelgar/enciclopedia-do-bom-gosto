@@ -151,7 +151,7 @@ function RecommendationDetailContent() {
   if (rec && isPlaceholderData) {
     const cover = rec.photos[0]?.url;
     return (
-      <main aria-busy="true" className="min-h-screen flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">
+      <main aria-busy="true" className="min-h-screen flex flex-col md:pb-8">
         <div className="p-4 flex flex-col gap-5">
           <header className="flex items-center gap-3">
             <button aria-label="Voltar" onClick={() => router.back()} className="text-2xl">
@@ -218,7 +218,7 @@ function RecommendationDetailContent() {
   }
 
   return (
-    <main className="min-h-screen flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">
+    <main className="min-h-screen flex flex-col md:pb-8">
       {/* Identidade — sempre visível */}
       <div className="p-4 flex flex-col gap-5">
         <header className="flex items-center gap-3">
@@ -486,9 +486,9 @@ function RecommendationDetailContent() {
                 )}
               </div>
             ))}
-            <label className="w-32 h-32 rounded-xl bg-surface flex items-center justify-center text-primary cursor-pointer">
+            <label className="w-32 h-32 rounded-xl bg-surface flex items-center justify-center text-primary-accent cursor-pointer">
               {uploadPhoto.isPending ? (
-                <span className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <span className="w-5 h-5 border-2 border-primary-accent border-t-transparent rounded-full animate-spin" />
               ) : (
                 <span className="text-2xl">+</span>
               )}
@@ -548,7 +548,7 @@ function RecommendationDetailContent() {
                         target="_blank"
                         rel="noreferrer"
                         aria-label="Como chegar"
-                        className="h-9 w-9 flex items-center justify-center rounded-full bg-background text-primary"
+                        className="h-9 w-9 flex items-center justify-center rounded-full bg-background text-primary-accent"
                       >
                         <Navigation size={16} />
                       </a>

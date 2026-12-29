@@ -65,7 +65,7 @@ export default function LoginPage() {
   }
   return (
     <main className="min-h-screen flex flex-col items-center justify-center p-6 gap-6 bg-background">
-      <h1 className="font-display text-2xl text-primary">Enciclopédia do Bom Gosto</h1>
+      <h1 className="font-display text-2xl text-primary-accent">Enciclopédia do Bom Gosto</h1>
 
       {status === "sent" ? (
         <p className="text-center text-text">

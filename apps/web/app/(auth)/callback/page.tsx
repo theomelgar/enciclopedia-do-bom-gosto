@@ -57,7 +57,7 @@ export default function CallbackPage() {
   if (failed) {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center gap-4 bg-background p-6 text-center">
-        <h1 className="font-display text-xl text-primary">Este link não funcionou</h1>
+        <h1 className="font-display text-xl text-primary-accent">Este link não funcionou</h1>
         <p className="max-w-sm text-sm text-neutral">
           Ele pode ter expirado ou já ter sido usado. Peça um novo link para entrar.
         </p>

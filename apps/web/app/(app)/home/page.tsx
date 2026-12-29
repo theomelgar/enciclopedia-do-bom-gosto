@@ -146,7 +146,12 @@ export default function HomePage() {
         {/* Trocar a ordenação mantém os cards anteriores (esmaecidos) até a
             nova ordem chegar; skeleton só no carregamento frio. */}
         {isLoading && !data && <RecommendationCardsSkeleton />}
-        {error && !data && <ErrorState onRetry={() => refetch()} />}
+        {error && !data && (
+          <ErrorState
+            message="Não deu pra carregar suas recomendações. Confira sua conexão e tente de novo."
+            onRetry={() => refetch()}
+          />
+        )}
         <ul
           aria-busy={isFetching}
           className={`grid grid-cols-2 gap-3 sm:grid-cols-3 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}

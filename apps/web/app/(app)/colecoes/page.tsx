@@ -38,7 +38,7 @@ export default function ColecoesPage() {
        </header>
 
        {isLoading && <CollectionCardsSkeleton />}
-       {error && <div className="p-4"><ErrorState onRetry={() => refetch()} /></div>}
+       {error && <div className="p-4"><ErrorState message="Não deu pra carregar suas coleções. Confira sua conexão e tente de novo." onRetry={() => refetch()} /></div>}
 
       <div className="grid grid-cols-2 gap-3 p-4">
         {data?.items.map((c) => (
