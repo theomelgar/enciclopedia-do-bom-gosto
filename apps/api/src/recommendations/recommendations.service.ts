@@ -293,9 +293,47 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
     });
   }
 
+  // Local sozinho não fica (decisão de Theo em 2026-12-29 às 19:48,
+  // depois de perguntar se o órfão podia ser útil: "o local ele herda,
+  // ele tem como principal fonte o endereço, vai ser um mapa e vai ter
+  // as experiências" dos itens — "pode excluir o local quando ele for
+  // sozinho"). Sem nenhuma Recommendation vinculada, o Place é apagado
+  // junto, foto do bucket inclusive; local ainda vinculado a outro item
+  // nunca é tocado. Experiências que apontavam para ele ficam, só sem o
+  // vínculo de local.
+  private async deleteOrphanPlaces(spaceId: string, placeIds: string[]) {
+    for (const placeId of [...new Set(placeIds)]) {
+      const links = await this.prisma.recommendationPlace.count({ where: { placeId } });
+      if (links > 0) continue;
+      const place = await this.prisma.place.findFirst({
+        where: { id: placeId, spaceId },
+        include: { photos: true },
+      });
+      if (!place) continue;
+      for (const photo of place.photos) {
+        try {
+          await this.storageService.deleteObject(photo.url);
+        } catch {
+          // objeto órfão no bucket não impede apagar o local
+        }
+      }
+      await this.prisma.$transaction([
+        this.prisma.photo.deleteMany({ where: { placeId } }),
+        this.prisma.experience.updateMany({ where: { placeId }, data: { placeId: null } }),
+        this.prisma.place.delete({ where: { id: placeId } }),
+      ]);
+    }
+  }
+
   async remove(spaceId: string, id: string) {
     await this.prisma.recommendation.findFirstOrThrow({ where: { id, spaceId } });
-    return this.prisma.recommendation.delete({ where: { id } });
+    const links = await this.prisma.recommendationPlace.findMany({
+      where: { recommendationId: id },
+      select: { placeId: true },
+    });
+    const deleted = await this.prisma.recommendation.delete({ where: { id } });
+    await this.deleteOrphanPlaces(spaceId, links.map((l) => l.placeId));
+    return deleted;
   }
 
   async setVerdict(spaceId: string, id: string, dto: SetVerdictInput) {
@@ -320,9 +358,11 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
     await this.prisma.recommendationPlace.findFirstOrThrow({
       where: { recommendationId, placeId, recommendation: { spaceId } },
     });
-    return this.prisma.recommendationPlace.delete({
+    const deleted = await this.prisma.recommendationPlace.delete({
       where: { recommendationId_placeId: { recommendationId, placeId } },
     });
+    await this.deleteOrphanPlaces(spaceId, [placeId]);
+    return deleted;
   }
 
   async addPriceEntry(spaceId: string, recommendationId: string, placeId: string, dto: AddPriceEntryInput) {
