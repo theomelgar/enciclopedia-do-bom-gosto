@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useRecommendations } from "@/hooks/use-recommendations";
 import { useSuggestions } from "@/hooks/use-suggestions";
@@ -12,6 +12,7 @@ import Link from "next/link";
 import { Folder, ImageIcon, CheckCircle2, Bookmark } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { openQuickAdd } from "@/lib/quick-add";
+import { useRetrospective } from "@/hooks/use-retrospective";
 
 export default function HomePage() {
   const router = useRouter();
@@ -34,6 +35,42 @@ export default function HomePage() {
   const { data: suggestions, isLoading: suggestionsLoading } = useSuggestions();
   const { data: collections, isLoading: collectionsLoading } = useCollections();
   
+  // Sugestão sazonal (Theo, 2026-12-29 às 19:01 ideia; 19:57 deixou de
+  // fora; 20:01 reverteu: "Tá pode botar então sazonalidade. Aí ela
+  // ficaria onde?"): fica na Home, depois do Sugerido hoje — mesmo mês
+  // em anos passados, nota boa, como convite. Liga/desliga guardado no
+  // aparelho; desligada, some e só resta o controle para religar. Sem
+  // notificação cobrando, sem badge.
+  const currentYear = new Date().getFullYear();
+  const currentMonth = new Date().getMonth();
+  const [seasonalOn, setSeasonalOn] = useState(true);
+  useEffect(() => {
+    setSeasonalOn(window.localStorage.getItem("ebg-sazonal") !== "off");
+  }, []);
+  function toggleSeasonal() {
+    setSeasonalOn((v) => {
+      window.localStorage.setItem("ebg-sazonal", v ? "off" : "on");
+      return !v;
+    });
+  }
+  const lastYear = useRetrospective(currentYear - 1);
+  const twoYearsAgo = useRetrospective(currentYear - 2);
+  const seasonal = useMemo(() => {
+    const seen = new Set<string>();
+    return [...(lastYear.data?.experiences ?? []), ...(twoYearsAgo.data?.experiences ?? [])]
+      .filter(
+        (e) =>
+          new Date(e.visitedAt).getUTCMonth() === currentMonth && Number(e.rating) >= 4,
+      )
+      .sort((a, b) => Number(b.rating) - Number(a.rating))
+      .filter((e) => {
+        if (seen.has(e.recommendation.id)) return false;
+        seen.add(e.recommendation.id);
+        return true;
+      })
+      .slice(0, 4);
+  }, [lastYear.data, twoYearsAgo.data, currentMonth]);
+
   const [isPending, startTransition] = useTransition();
   const [navigatingId, setNavigatingId] = useState<string | null>(null);
 
@@ -99,6 +136,43 @@ export default function HomePage() {
               </button>
             );
           })}
+        </section>
+      )}
+
+      {(seasonal.length > 0 || !seasonalOn) && (
+        <section aria-labelledby="home-sazonal">
+          <div className="mb-2 flex items-center justify-between gap-3">
+            <h2 id="home-sazonal" className="font-display text-sm tracking-wide uppercase text-neutral">
+              Nesta época
+            </h2>
+            <button
+              type="button"
+              aria-pressed={seasonalOn}
+              onClick={toggleSeasonal}
+              className="min-h-11 rounded-full px-3 text-sm font-medium text-primary-accent"
+            >
+              {seasonalOn ? "Desligar" : "Ligar sugestões da época"}
+            </button>
+          </div>
+          {seasonalOn && seasonal.length > 0 && (
+            <>
+              <p className="mb-3 text-sm text-neutral">
+                Você viveu bem neste mês em anos passados. Vale repetir?
+              </p>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {seasonal.map((e) => (
+                  <li key={e.id}>
+                    <RecommendationCard
+                      recommendation={e.recommendation}
+                      onClick={() => goTo(e.recommendation.id)}
+                      disabled={isPending}
+                      navigating={navigatingId === e.recommendation.id && isPending}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
         </section>
       )}
 
