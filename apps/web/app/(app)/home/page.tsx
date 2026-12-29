@@ -9,7 +9,9 @@ import { ErrorState } from "@/components/ErrorState";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { RecommendationCardsSkeleton, Skeleton } from "@/components/Skeleton";
 import Link from "next/link";
-import { Folder, ImageIcon } from "lucide-react";
+import { Folder, ImageIcon, CheckCircle2, Bookmark } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+import { openQuickAdd } from "@/lib/quick-add";
 
 export default function HomePage() {
   const router = useRouter();
@@ -19,7 +21,16 @@ export default function HomePage() {
   // 19:20: "faz mais sentido ficar esse filtro de ordenação na tela de
   // buscar do que na principal" — a tela principal é sugestão, não lista
   // para ordenar). Ordem padrão da API: recentes primeiro.
-  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useRecommendations({});
+  // Home como sugestão com recomendações em duas abas (Theo, 2026-12-29
+  // às 19:03 desenho, 19:55 forma: "sejam duas abas de recomendações" —
+  // atualiza o desenho anterior de duas faixas): já foi, com veredito, e
+  // quero ir, como convite calmo. Finito, sem feed infinito, badge ou
+  // urgência; o resto mora na Busca.
+  const [tab, setTab] = useState<"experienced" | "want">("experienced");
+  const experienced = useRecommendations({ status: "EXPERIENCED", limit: 12 });
+  const want = useRecommendations({ status: "WANT_TO_TRY", limit: 12 });
+  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } =
+    tab === "experienced" ? experienced : want;
   const { data: suggestions, isLoading: suggestionsLoading } = useSuggestions();
   const { data: collections, isLoading: collectionsLoading } = useCollections();
   
@@ -138,8 +149,27 @@ export default function HomePage() {
       </section>
 
       <section>
-        <div className="flex items-center justify-between mb-2">
-          <h2 className="font-display text-sm tracking-wide uppercase text-neutral">Recomendações</h2>
+        <h2 className="font-display text-sm tracking-wide uppercase text-neutral mb-2">Recomendações</h2>
+        <div className="mb-3 flex gap-2" role="group" aria-label="Recomendações por estado">
+          {([
+            ["experienced", "Já foi", CheckCircle2],
+            ["want", "Quero ir", Bookmark],
+          ] as const).map(([value, label, Icon]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={tab === value}
+              onClick={() => setTab(value)}
+              className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border px-3 text-sm active:scale-[0.98] ${
+                tab === value
+                  ? "border-primary bg-primary font-semibold text-white"
+                  : "border-neutral/75 bg-surface text-text"
+              }`}
+            >
+              <Icon size={16} aria-hidden="true" strokeWidth={tab === value ? 2.25 : 1.75} />
+              {label}
+            </button>
+          ))}
         </div>
         {/* Skeleton só no carregamento frio; refetch mantém os cards. */}
         {isLoading && !data && <RecommendationCardsSkeleton />}
@@ -147,6 +177,17 @@ export default function HomePage() {
           <ErrorState
             message="Não deu pra carregar suas recomendações. Confira sua conexão e tente de novo."
             onRetry={() => refetch()}
+          />
+        )}
+        {!isLoading && data && data.items.length === 0 && (
+          <EmptyState
+            message={
+              tab === "experienced"
+                ? "Nada experimentado ainda. O primeiro veredito nasce de uma experiência."
+                : "Nada na lista de quero ir. Cadastre algo que você quer experimentar."
+            }
+            actionLabel="Criar recomendação"
+            onAction={() => openQuickAdd()}
           />
         )}
         <ul
@@ -164,6 +205,14 @@ export default function HomePage() {
             </li>
           ))}
         </ul>
+        {data && data.items.length > 0 && (
+          <Link href="/busca" className="mt-3 flex min-h-11 items-center justify-center text-sm font-medium text-primary-accent">
+            Ver tudo na Busca <span aria-hidden="true">→</span>
+          </Link>
+        )}
+        <Link href="/retrospectiva" className="flex min-h-11 items-center justify-center text-sm font-medium text-primary-accent">
+          Retrospectiva do ano <span aria-hidden="true">→</span>
+        </Link>
       </section>
 
     </main>

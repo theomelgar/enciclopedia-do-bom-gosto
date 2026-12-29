@@ -68,6 +68,11 @@ export class RecommendationsController {
     return this.recommendationsService.dailySuggestions(req.spaceId);
   }
 
+  @Get("retrospective")
+  retrospective(@Req() req: any, @Query("year") year?: string) {
+    return this.recommendationsService.retrospective(req.spaceId, year ? Number(year) : undefined);
+  }
+
   @Get(":id")
   detail(@Req() req: any, @Param("id") id: string) {
     return this.recommendationsService.findById(req.spaceId, id);

@@ -409,6 +409,75 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
     );
   }
 
+  // Retrospectiva pessoal (Theo, 2026-12-29 às 19:01 desenho, 19:57
+  // "a retrospectiva você pode colocar sim já"; sazonalidade ficou de
+  // fora por decisão dele no mesmo dia): só dados do próprio Space, sem
+  // comparação com outras pessoas. Ano em números calmos, experiências
+  // mês a mês pelas datas, destaques e quero ir pendente como convite.
+  async retrospective(spaceId: string, year = new Date().getFullYear()) {
+    const from = new Date(Date.UTC(year, 0, 1));
+    const to = new Date(Date.UTC(year + 1, 0, 1));
+    const experiences = await this.prisma.experience.findMany({
+      where: { visitedAt: { gte: from, lt: to }, recommendation: { spaceId } },
+      orderBy: { visitedAt: "asc" },
+      include: {
+        recommendation: {
+          select: {
+            id: true, name: true, status: true, verdict: true, rating: true,
+            category: { select: { name: true, icon: true } },
+            photos: { select: { url: true }, take: 1 },
+          },
+        },
+        place: { select: { id: true, name: true } },
+      },
+    });
+    const signed = await signPaths(
+      this.storageService,
+      experiences.flatMap((e) => e.recommendation.photos.map((ph) => ph.url)),
+    );
+    const wantPending = await this.prisma.recommendation.findMany({
+      where: { spaceId, status: "WANT_TO_TRY" },
+      orderBy: { createdAt: "desc" },
+      take: 12,
+      select: {
+        id: true, name: true, status: true, verdict: true, rating: true,
+        category: { select: { name: true, icon: true } },
+        photos: { select: { url: true }, take: 1 },
+      },
+    });
+    const signedWant = await signPaths(
+      this.storageService,
+      wantPending.flatMap((r) => r.photos.map((ph) => ph.url)),
+    );
+    const ratings = experiences.map((e) => Number(e.rating)).filter(Number.isFinite);
+    return {
+      year,
+      totals: {
+        experiences: experiences.length,
+        recommendations: new Set(experiences.map((e) => e.recommendationId)).size,
+        places: new Set(experiences.map((e) => e.placeId).filter(Boolean)).size,
+        averageRating: ratings.length
+          ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10
+          : null,
+      },
+      experiences: experiences.map((e) => ({
+        id: e.id,
+        visitedAt: e.visitedAt,
+        rating: e.rating,
+        comment: e.comment,
+        place: e.place,
+        recommendation: {
+          ...e.recommendation,
+          photos: e.recommendation.photos.map((ph) => ({ url: signed[ph.url] ?? ph.url })),
+        },
+      })),
+      wantPending: wantPending.map((r) => ({
+        ...r,
+        photos: r.photos.map((ph) => ({ url: signedWant[ph.url] ?? ph.url })),
+      })),
+    };
+  }
+
   // 1 sugestão/dia, determinística — muda a cada 24h (seed = spaceId + data UTC).
   async dailySuggestions(spaceId: string) {
     const pool = await this.prisma.recommendation.findMany({
