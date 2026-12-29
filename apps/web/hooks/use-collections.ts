@@ -31,10 +31,19 @@ interface CollectionDetail extends CollectionItem {
 
 // GET /collections/:id
 export function useCollection(id: string) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: ["collections", id],
     queryFn: () => apiClient.get<CollectionDetail>(`/collections/${id}`),
     enabled: !!id,
+    // Loading granular: quem veio da lista (home/coleções) já leu nome, ícone
+    // e capa desta coleção — exibe isso de imediato (isPlaceholderData) e só
+    // o conteúdo (recommendations) fica em skeleton até o detalhe chegar.
+    placeholderData: () => {
+      const list = queryClient.getQueryData<CursorPage<CollectionItem>>(["collections"]);
+      const item = list?.items.find((c) => c.id === id);
+      return item ? { ...item, recommendations: [] } : undefined;
+    },
   });
 }
 

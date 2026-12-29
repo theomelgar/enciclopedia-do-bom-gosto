@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 
 interface RecommendationListItem {
@@ -40,5 +40,9 @@ export function useRecommendations(filters: RecommendationFilters = {}) {
   return useQuery({
     queryKey: ["recommendations", filters],
     queryFn: () => apiClient.get<CursorPage<RecommendationListItem>>(`/recommendations?${params}`),
+    // Loading granular: trocar busca/filtro/ordenação mantém os resultados
+    // anteriores na tela (isPlaceholderData) em vez de voltar ao skeleton;
+    // skeleton só no carregamento frio, sem nada lido ainda.
+    placeholderData: keepPreviousData,
   });
 }

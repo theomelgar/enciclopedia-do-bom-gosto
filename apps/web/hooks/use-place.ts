@@ -55,9 +55,43 @@ export interface PlaceDetail {
 
 // GET /places/:id — API_SPEC.md §Places
 export function usePlace(id: string) {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: ["places", id],
     queryFn: () => apiClient.get<PlaceDetail>(`/places/${id}`),
+    // Loading granular: vindo do Perto de mim, da lista de locais ou do
+    // detalhe de uma recomendação, nome/endereço/coords já foram lidos —
+    // o cabeçalho aparece de imediato (isPlaceholderData) e só o conteúdo
+    // fica em skeleton até o detalhe chegar.
+    placeholderData: (): PlaceDetail | undefined => {
+      for (const [, data] of queryClient.getQueriesData({ queryKey: ["places"] })) {
+        const raw = data as
+          | { items?: Array<Partial<PlaceDetail>> }
+          | Array<Partial<PlaceDetail>>
+          | undefined;
+        const items = Array.isArray(raw) ? raw : raw?.items;
+        const found = items?.find((p) => p?.id === id);
+        if (found?.name) return { ...found, id, name: found.name, recommendations: [] };
+      }
+      for (const [, data] of queryClient.getQueriesData({ queryKey: ["recommendations"] })) {
+        const detail = data as
+          | {
+              places?: Array<{
+                place: {
+                  id: string;
+                  name: string;
+                  address: string | null;
+                  latitude: number | null;
+                  longitude: number | null;
+                };
+              }>;
+            }
+          | undefined;
+        const found = detail?.places?.find((p) => p.place?.id === id)?.place;
+        if (found) return { ...found, recommendations: [] };
+      }
+      return undefined;
+    },
     enabled: !!id,
   });
 }
