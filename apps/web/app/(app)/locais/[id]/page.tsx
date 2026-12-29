@@ -12,12 +12,15 @@ import { useAddressSearch, type AddressSuggestion } from "@/hooks/use-address-se
 import { useDebounce } from "@/hooks/use-debounce";
 import { PlaceMap } from "@/components/PlaceMap";
 import { RecommendationCard } from "@/components/RecommendationCard";
-import { DetailSkeleton } from "@/components/Skeleton";
+import { DetailSkeleton, RecommendationCardsSkeleton, RowsSkeleton } from "@/components/Skeleton";
 
 export default function PlacePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data: place, isLoading, error, refetch } = usePlace(id);
+  const { data: place, isLoading, isPlaceholderData, error, refetch } = usePlace(id);
+  // Loading granular: nome/endereço podem vir do cache (placeholder);
+  // conteúdo e edição só com o detalhe real.
+  const ready = !!place && !isPlaceholderData;
   const updatePlace = useUpdatePlace(id);
   const [showEdit, setShowEdit] = useState(false);
   const [form, setForm] = useState<UpdatePlaceInput>({});
@@ -123,22 +126,25 @@ export default function PlacePage() {
           />
         )}
 
-        <section className="flex flex-col gap-2">
+        <section className="flex flex-col gap-2" aria-busy={isLoading}>
           <h2 className="font-display text-base text-text">O que encontram aqui</h2>
 
-          {place && place.recommendations.length === 0 && (
+          {isPlaceholderData && <RecommendationCardsSkeleton count={4} />}
+          {ready && place.recommendations.length === 0 && (
             <p className="text-neutral text-sm">Nenhuma Recommendation vinculada ainda.</p>
           )}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {place?.recommendations.map(({ recommendation: rec }) => (
-              <RecommendationCard
-                key={rec.id}
-                recommendation={rec}
-                onClick={() => router.push(`/recomendacoes/${rec.id}`)}
-              />
-            ))}
-          </div>
+          {ready && (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {place.recommendations.map(({ recommendation: rec }) => (
+                <RecommendationCard
+                  key={rec.id}
+                  recommendation={rec}
+                  onClick={() => router.push(`/recomendacoes/${rec.id}`)}
+                />
+              ))}
+            </div>
+          )}
         </section>
 
         <div className="flex border-b border-black/5 -mx-4 px-4">
@@ -160,7 +166,9 @@ export default function PlacePage() {
           </button>
         </div>
 
-        {tab === "info" && (
+        {isPlaceholderData && <RowsSkeleton count={3} label="Carregando informações do local" />}
+
+        {ready && tab === "info" && (
           <section className="flex flex-col gap-3">
             {place && !showEdit && (
               <button
@@ -417,7 +425,7 @@ export default function PlacePage() {
           </section>
         )}
 
-        {tab === "exp" && (
+        {ready && tab === "exp" && (
           <section className="flex flex-col gap-2">
             {place && place.experiences?.length === 0 && <p className="text-neutral text-sm">Nenhuma experiência ainda.</p>}
             {place?.experiences?.map((exp) => (

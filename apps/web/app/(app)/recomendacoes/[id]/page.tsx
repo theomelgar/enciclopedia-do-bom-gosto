@@ -17,7 +17,7 @@ import { Lightbox } from "@/components/Lightbox";
 import type { Verdict } from "@ebg/shared-types";
 import { Navigation, X as XIcon, Check, Trash2, Link as LinkIcon, Pencil, Share2, MoveLeft, User, Star  } from "lucide-react";
 import { ErrorState } from "@/components/ErrorState";
-import { DetailSkeleton, Spinner } from "@/components/Skeleton";
+import { DetailSkeleton, RowsSkeleton, Skeleton, Spinner } from "@/components/Skeleton";
 import { useUpdateExperience } from "@/hooks/use-experiences";
 import { buildShareText } from "@/lib/share-text";
 import { useCreateShareCode } from "@/hooks/use-share";
@@ -58,7 +58,7 @@ export default function RecommendationDetailPage() {
 function RecommendationDetailContent() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { data: rec, isLoading, error, refetch } = useRecommendation(id);
+  const { data: rec, isLoading, isPlaceholderData, error, refetch } = useRecommendation(id);
   const searchParams = useSearchParams();
   const fromCollectionName = searchParams.get("fromCollectionName");
 
@@ -145,6 +145,57 @@ function RecommendationDetailContent() {
      );
    }
 
+  // Loading granular: vindo de um card, a identidade já foi lida — mostra
+  // nome/veredito/nota/foto de imediato e skeleton só no restante. Sem
+  // nada em cache (link direto), mantém o skeleton de tela inteira.
+  if (isLoading && rec && isPlaceholderData) {
+    const cover = rec.photos[0]?.url;
+    return (
+      <main aria-busy="true" className="min-h-screen flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">
+        <div className="p-4 flex flex-col gap-5">
+          <header className="flex items-center gap-3">
+            <button aria-label="Voltar" onClick={() => router.back()} className="text-2xl">
+              <MoveLeft size={20} />
+            </button>
+            <div className="flex-1 min-w-0">
+              <h1 className="font-display text-xl text-text truncate">{rec.name}</h1>
+              {fromCollectionName && (
+                <p className="text-xs text-neutral">em: {decodeURIComponent(fromCollectionName)}</p>
+              )}
+            </div>
+          </header>
+          <section className="flex items-center gap-2 flex-wrap">
+            {rec.verdict ? (
+              <span className="text-sm px-3 py-1 rounded-full bg-surface font-medium text-text">
+                {VERDICT_ICON[rec.verdict]} {VERDICT_LABEL[rec.verdict]}
+              </span>
+            ) : (
+              <span className="text-neutral text-sm rounded-full bg-surface px-3 py-1">
+                Quero experimentar
+              </span>
+            )}
+            {rec.rating && <span className="text-text text-sm">★ {rec.rating}</span>}
+            {rec.category && (
+              <span className="text-sm text-neutral rounded-full bg-surface px-3 py-1">
+                {rec.category.name}
+              </span>
+            )}
+          </section>
+          {cover ? (
+            <img src={cover} alt="" className="h-56 w-full rounded-2xl object-cover" />
+          ) : (
+            <Skeleton className="h-56 w-full rounded-2xl" />
+          )}
+          <div className="flex gap-2">
+            <Skeleton className="h-10 flex-1 rounded-full" />
+            <Skeleton className="h-10 flex-1 rounded-full" />
+            <Skeleton className="h-10 flex-1 rounded-full" />
+          </div>
+          <RowsSkeleton count={3} label="Carregando detalhes" />
+        </div>
+      </main>
+    );
+  }
   if (isLoading) return <DetailSkeleton />;
   if (error || !rec) {
     return (

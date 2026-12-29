@@ -22,7 +22,7 @@ export default function HomePage() {
     { value: "rating_asc", label: "Pior avaliadas" },
   ] as const;
   const [sort, setSort] = useState<(typeof SORT_OPTIONS)[number]["value"]>("recent");
-  const { data, isLoading, error, refetch } = useRecommendations({ sort });
+  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useRecommendations({ sort });
   const { data: suggestions, isLoading: suggestionsLoading } = useSuggestions();
   const { data: collections, isLoading: collectionsLoading } = useCollections();
   
@@ -98,6 +98,7 @@ export default function HomePage() {
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-20 shrink-0 rounded-xl" />)}
           </div>
         )}
+        {!collectionsLoading && (
         <div className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4">
           {collections?.items.slice(0, 8).map((c) => (
             <Link
@@ -126,6 +127,7 @@ export default function HomePage() {
             Ver todas
           </Link>
         </div>
+        )}
       </section>
 
       <section>
@@ -141,9 +143,14 @@ export default function HomePage() {
             ))}
           </select>
         </div>
-        {isLoading && <RecommendationCardsSkeleton />}
-        {error && <ErrorState onRetry={() => refetch()} />}
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {/* Trocar a ordenação mantém os cards anteriores (esmaecidos) até a
+            nova ordem chegar; skeleton só no carregamento frio. */}
+        {isLoading && !data && <RecommendationCardsSkeleton />}
+        {error && !data && <ErrorState onRetry={() => refetch()} />}
+        <ul
+          aria-busy={isFetching}
+          className={`grid grid-cols-2 gap-3 sm:grid-cols-3 transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+        >
           {data?.items.map((rec) => (
             <li key={rec.id}>
               <RecommendationCard
