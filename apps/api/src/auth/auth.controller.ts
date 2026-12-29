@@ -32,7 +32,7 @@ export class AuthController {
     return this.authService.updateProfile(req.user.id, dto);
   }
 
-  // ADR-006: acesso para agentes (leitura, 90 dias). Gerenciar token exige
+  // ADR-006: acesso para agentes (leitura, sem expiração). Gerenciar token exige
   // sessão humana — o guard recusa token de agente nestas rotas.
   @Post("api-tokens")
   createApiToken(@Req() req: any, @Body("name") name?: string) {

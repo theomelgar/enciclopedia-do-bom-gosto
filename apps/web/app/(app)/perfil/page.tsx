@@ -35,7 +35,7 @@ export default function PerfilPage() {
   const [signingOut, setSigningOut] = useState(false);
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
   const avatarInputRef = useRef<HTMLInputElement>(null);
-  // Acesso para agentes (ADR-006, Theo em 2026-12-29): leitura, 90 dias,
+  // Acesso para agentes (ADR-006, Theo em 2026-12-29): leitura, sem expiração,
   // último uso visível aqui. Token em claro só aparece na criação.
   const { data: apiTokens } = useApiTokens();
   const createApiToken = useCreateApiToken();
@@ -228,8 +228,8 @@ export default function PerfilPage() {
         <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Acesso para agentes</h2>
         <p className="mb-3 text-sm text-neutral">
           Um token para um agente ler sua enciclopédia, sem escrever nada.
-          Vale por 90 dias, até 60 consultas por minuto, e pode ser revogado
-          quando quiser.
+          Sem prazo de expiração, até 60 consultas por minuto, e pode ser
+          revogado quando quiser.
         </p>
         {newToken && (
           <div role="status" className="mb-3 flex flex-col gap-2 rounded-xl bg-surface px-4 py-3">
@@ -277,7 +277,7 @@ export default function PerfilPage() {
         </div>
         <ul className="flex flex-col gap-1">
           {(apiTokens ?? []).map((t) => {
-            const expired = new Date(t.expiresAt) < new Date();
+            const expired = t.expiresAt ? new Date(t.expiresAt) < new Date() : false;
             const status = t.revokedAt ? "revogado" : expired ? "expirado" : "ativo";
             return (
               <li key={t.id} className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-3 text-sm">
@@ -289,7 +289,9 @@ export default function PerfilPage() {
                     {status} · leitura ·{" "}
                     {t.revokedAt
                       ? `revogado em ${new Date(t.revokedAt).toLocaleDateString("pt-BR")}`
-                      : `vale até ${new Date(t.expiresAt).toLocaleDateString("pt-BR")}`}
+                      : t.expiresAt
+                        ? `vale até ${new Date(t.expiresAt).toLocaleDateString("pt-BR")}`
+                        : "sem expiração"}
                     {" · "}
                     {t.lastUsedAt
                       ? `último uso em ${new Date(t.lastUsedAt).toLocaleString("pt-BR")}`

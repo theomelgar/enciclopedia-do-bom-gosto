@@ -66,14 +66,16 @@ export class AuthService {
   }
 
   // ADR-006, decisões de Theo em 2026-12-29, uma a uma: leitura primeiro
-  // ("Leitura primeiro."); com prazo de 90 dias ("Com prazo." / "O
-  // recomendado."); limite de 60 requisições por minuto ("Tá bom.");
+  // ("Leitura primeiro."); sem prazo de expiração — os 90 dias iniciais
+  // ("Com prazo." / "O recomendado.") foram revertidos às 20:28 ("O
+  // recomendado seria deixar sem tempo de expiração." / "Sim."), com
+  // revogação e último uso continuando; limite de 60 requisições por
+  // minuto ("Tá bom.");
   // auditoria com último uso visível no perfil ("Pode ser."). Escrita e
   // destrutivas fora. Só o hash SHA-256 fica no banco; o token em claro
   // (prefixo ebg_) aparece uma única vez, na criação.
   async createApiToken(userId: string, name?: string) {
     const token = `ebg_${randomBytes(32).toString("base64url")}`;
-    const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
     const created = await this.prisma.apiToken.create({
       data: {
         userId,
@@ -81,7 +83,7 @@ export class AuthService {
         tokenHash: createHash("sha256").update(token).digest("hex"),
         prefix: token.slice(0, 12),
         scope: "read",
-        expiresAt,
+        expiresAt: null,
       },
       select: { id: true, name: true, prefix: true, scope: true, expiresAt: true, createdAt: true },
     });
