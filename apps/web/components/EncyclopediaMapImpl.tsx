@@ -73,7 +73,19 @@ export default function EncyclopediaMapImpl({
 }: EncyclopediaMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
+  const markerObjsRef = useRef<maplibregl.Marker[]>([]);
+  const markersSignatureRef = useRef<string | null>(null);
 
+  // Feedback de teste de Theo em 2026-12-29 às 20:16: "quando eu mexo
+  // no mapa e clico em informação, informações ou experiência, o mapa
+  // atualiza de novo. Qual é a necessidade disso?" Nenhuma: `markers`
+  // é um array novo a cada render de quem usa o mapa e estava nas
+  // dependências do efeito que cria o MapLibre — qualquer render do
+  // pai (trocar de aba, por exemplo) destruía e recriava o mapa,
+  // perdendo posição e zoom que a pessoa deixou. Agora o mapa nasce
+  // uma vez por centro/zoom, os pins são atualizados à parte só quando
+  // o conteúdo deles muda de verdade (assinatura), e a câmera nunca é
+  // tocada por render do pai.
   useEffect(() => {
     if (!containerRef.current) return;
     const map = new maplibregl.Map({
@@ -85,15 +97,41 @@ export default function EncyclopediaMapImpl({
       cooperativeGestures: true,
     });
     mapRef.current = map;
+    markersSignatureRef.current = null;
     // canto oposto ao botão de recentralizar — evita sobreposição de clique
     map.addControl(new maplibregl.AttributionControl({ compact: true }), "top-right");
 
+    // O mapa é imagem para leitor de tela/agente (role="img" no contêiner);
+    // canvas e controles internos do MapLibre saem da ordem de Tab.
+    containerRef.current
+      .querySelectorAll<HTMLElement>("canvas, button, a, [tabindex]")
+      .forEach((node) => node.setAttribute("tabindex", "-1"));
+
+    return () => {
+      markerObjsRef.current.forEach((m) => m.remove());
+      markerObjsRef.current = [];
+      map.remove();
+      mapRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [center.lat, center.lng, zoom]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const signature = JSON.stringify(
+      markers.map((m) => [m.id, m.latitude, m.longitude, m.label ?? "", m.variant ?? "", !!m.onClick]),
+    );
+    if (signature === markersSignatureRef.current) return;
+    markersSignatureRef.current = signature;
+
+    markerObjsRef.current.forEach((m) => m.remove());
     const single = markers.length === 1;
-    for (const marker of markers) {
+    markerObjsRef.current = markers.map((marker) =>
       new maplibregl.Marker({ element: markerElement(marker, single), anchor: "bottom" })
         .setLngLat([marker.longitude, marker.latitude])
-        .addTo(map);
-    }
+        .addTo(map),
+    );
 
     if (fitBounds) {
       const points: [number, number][] = markers.map((m) => [m.longitude, m.latitude]);
@@ -112,16 +150,8 @@ export default function EncyclopediaMapImpl({
         });
       }
     }
-
-    // O mapa é imagem para leitor de tela/agente (role="img" no contêiner);
-    // canvas e controles internos do MapLibre saem da ordem de Tab.
-    containerRef.current
-      .querySelectorAll<HTMLElement>("canvas, button, a, [tabindex]")
-      .forEach((node) => node.setAttribute("tabindex", "-1"));
-
-    return () => map.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [center.lat, center.lng, zoom, markers, fitBounds]);
+  }, [markers, fitBounds, center.lat, center.lng, zoom]);
 
   function recenter() {
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

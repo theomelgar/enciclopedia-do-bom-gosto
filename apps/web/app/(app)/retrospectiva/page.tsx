@@ -128,11 +128,16 @@ export default function RetrospectivaPage() {
               </h2>
               <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {highlights.map((e) => (
-                  <li key={e.id}>
+                  <li key={e.id} className="flex flex-col gap-1">
                     <RecommendationCard
                       recommendation={e.recommendation}
                       href={`/recomendacoes/${e.recommendation.id}`}
                     />
+                    {e.comment && (
+                      <blockquote className="whitespace-pre-wrap text-sm text-text">
+                        {e.comment}
+                      </blockquote>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -162,6 +167,14 @@ export default function RetrospectivaPage() {
                       })}
                       {e.place ? ` · ${e.place.name}` : ""}
                     </p>
+                    {/* Comentário da experiência junto do card (Theo,
+                        2026-12-29 às 20:22: "colocando os comentários
+                        da experiência do item. Não só jogar a foto"). */}
+                    {e.comment && (
+                      <blockquote className="whitespace-pre-wrap text-sm text-text">
+                        {e.comment}
+                      </blockquote>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -87,14 +87,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             altura permanente porque o topo recolhe ao rolar. Recolhe ao rolar para
             baixo e volta ao rolar para cima (feedback de Theo às 19:12:
             topo fixo eterno desorienta); no desktop a Sidebar já cumpre
-            esse papel. */}
+            esse papel.
+            Feedback de Theo em 2026-12-29 às 20:14, testando o PR #8:
+            a NavBar estava "um pouquinho mais alto do que deveria...
+            encostando aí no navegador" e "tem que dar um espaçamento
+            do topo" — o paddingTop era só env(safe-area-inset-top),
+            que no navegador vale 0 e anulava o respiro do py-2. Agora
+            safe-area + 10px. E "deixar ele de uma cor um pouquinho
+            ligeiramente diferente porque está muito difícil de
+            identificar aqui é outra linha": fundo bg-surface (token,
+            um passo do bg-background da página nos dois temas) em vez
+            de bg-background, com a borda um pouco mais presente —
+            faixa discreta, sem chamariz. Contraste do título
+            text-primary-accent sobre surface: 8,35:1 no claro e
+            4,62:1 no escuro (WCAG AA). */}
         <header
           ref={headerRef}
           onFocus={() => setTopHidden(false)}
-          className={`md:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-neutral/20 bg-background/95 px-5 py-2 backdrop-blur transition-transform duration-200 ${
+          className={`md:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-neutral/30 bg-surface/95 px-5 py-2 backdrop-blur transition-transform duration-200 ${
             topHidden ? "-translate-y-full" : "translate-y-0"
           }`}
-          style={{ paddingTop: "env(safe-area-inset-top)" }}
+          style={{ paddingTop: "calc(env(safe-area-inset-top) + 10px)" }}
         >
           {/* Experimento da pílula com ícone de casinha REJEITADO por Theo
               em 2026-12-29 às 19:12–19:13 ("a pílula ficou horrível"; o

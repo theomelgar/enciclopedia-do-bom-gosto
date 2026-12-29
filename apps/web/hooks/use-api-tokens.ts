@@ -6,14 +6,15 @@ export interface ApiTokenInfo {
   name: string;
   prefix: string;
   scope: string;
-  expiresAt: string;
+  expiresAt: string | null;
   lastUsedAt: string | null;
   revokedAt: string | null;
   createdAt: string;
 }
 
-// ADR-006: token de agente, leitura, 90 dias. O token em claro só vem
-// na criação; a lista mostra prefixo, validade e último uso.
+// ADR-006: token de agente, leitura, sem prazo de expiração (reversão
+// dos 90 dias por Theo em 2026-12-29 às 20:28). O token em claro só vem
+// na criação; a lista mostra prefixo, estado e último uso.
 export function useApiTokens() {
   return useQuery({
     queryKey: ["api-tokens"],

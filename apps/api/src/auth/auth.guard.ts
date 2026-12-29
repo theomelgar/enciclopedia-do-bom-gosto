@@ -61,14 +61,16 @@ export class AuthGuard implements CanActivate {
 
     // Token de agente (ADR-006): Bearer ebg_ resolve para o mesmo usuário
     // e Space do dono, escopo leitura — só GET, nunca escrita/destrutiva
-    // e nunca gerenciar tokens. Expiração de 90 dias e revogação valem
-    // na hora; último uso é registrado para aparecer no Perfil.
+    // e nunca gerenciar tokens. Sem prazo de expiração (reversão dos
+    // 90 dias por Theo em 2026-12-29 às 20:28; expiresAt nulo não
+    // expira, valor presente continua respeitado); revogação vale na
+    // hora; último uso é registrado para aparecer no Perfil.
     if (token.startsWith("ebg_")) {
       const apiToken = await this.prisma.apiToken.findUnique({
         where: { tokenHash: createHash("sha256").update(token).digest("hex") },
         include: { user: true },
       });
-      if (!apiToken || apiToken.revokedAt || apiToken.expiresAt < new Date()) {
+      if (!apiToken || apiToken.revokedAt || (apiToken.expiresAt && apiToken.expiresAt < new Date())) {
         throw new UnauthorizedException("Token de agente inválido, revogado ou expirado");
       }
       if (req.method !== "GET" || req.url.includes("/auth/api-tokens")) {
