@@ -1,6 +1,7 @@
 "use client";
 
 // Tela "Recommendation" — reorganizada em tabs (V3 §7): topo = identidade, tabs = Onde/Comprar/Exp.
+import { ApiError } from "@/lib/api-client";
 import { useEffect, useState, Suspense } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useRecommendation, useSetVerdict, useUpdateRecommendation, useDeleteRecommendation } from "@/hooks/use-recommendation";
@@ -16,18 +17,23 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { Lightbox } from "@/components/Lightbox";
 import { AvatarPhoto } from "@/components/AvatarPhoto";
 import type { Verdict } from "@ebg/shared-types";
-import { Navigation, X as XIcon, Check, Trash2, Link as LinkIcon, Pencil, Share2, MoveLeft, User, Star  } from "lucide-react";
+import { Navigation, X as XIcon, Check, Trash2, Link as LinkIcon, Pencil, Share2, MoveLeft, User, Star, CheckCircle2, AlertTriangle, XCircle, Folder } from "lucide-react";
 import { ErrorState } from "@/components/ErrorState";
 import { RecommendationDetailSkeleton, RowsSkeleton, Skeleton, Spinner } from "@/components/Skeleton";
 import { useUpdateExperience } from "@/hooks/use-experiences";
 import { buildShareText } from "@/lib/share-text";
 import { useCreateShareCode } from "@/hooks/use-share";
 
-const VERDICT_ICON: Record<string, string> = {
-  NOT_RECOMMEND: "❌",
-  EMERGENCY_ONLY: "⚠️",
-  RECOMMEND: "✅",
+// Sem emoji na interface (Theo, 2026-12-29 às 19:53): veredito é ícone lucide.
+const VERDICT_ICON: Record<string, typeof CheckCircle2> = {
+  NOT_RECOMMEND: XCircle,
+  EMERGENCY_ONLY: AlertTriangle,
+  RECOMMEND: CheckCircle2,
 };
+function VerdictIcon({ verdict, size = 16 }: { verdict: string; size?: number }) {
+  const Icon = VERDICT_ICON[verdict];
+  return Icon ? <Icon aria-hidden="true" size={size} className="inline shrink-0" /> : null;
+}
 const VERDICT_LABEL: Record<string, string> = {
   RECOMMEND: "Recomendo",
   EMERGENCY_ONLY: "Só em emergência",
@@ -131,6 +137,9 @@ function RecommendationDetailContent() {
   const debouncedPlaceName = useDebounce(placeName);
   const placeDedup = usePlaceDedup(debouncedPlaceName);
   const createPlace = useCreatePlace();
+  // Trava de deduplicação (Theo, 2026-12-29 às 19:52): 409 com o local
+  // existente; o caminho é usar ele.
+  const [duplicatePlace, setDuplicatePlace] = useState<{ id: string; name: string; address?: string | null } | null>(null);
   const linkPlace = useLinkPlace(id);
   const unlinkPlace = useUnlinkPlace(id);
 
@@ -156,10 +165,19 @@ function RecommendationDetailContent() {
   const [confirmDeleteRec, setConfirmDeleteRec] = useState(false);
 
   async function handleCreateAndLinkPlace() {
-    const place = await createPlace.mutateAsync({ name: placeName });
-    await linkPlace.mutateAsync({ placeId: place.id });
-    setPlaceName("");
-    setShowPlaceForm(false);
+    setDuplicatePlace(null);
+    try {
+      const place = await createPlace.mutateAsync({ name: placeName });
+      await linkPlace.mutateAsync({ placeId: place.id });
+      setPlaceName("");
+      setShowPlaceForm(false);
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409 && e.existingPlace) {
+        setDuplicatePlace(e.existingPlace);
+      } else {
+        throw e;
+      }
+    }
   }
 
   function handleSavePrice(placeId: string) {
@@ -199,7 +217,7 @@ function RecommendationDetailContent() {
           <section className="flex min-h-11 items-center gap-2 flex-wrap">
             {rec.verdict ? (
               <span className="text-sm px-3 py-1 rounded-full bg-surface font-medium text-text">
-                <span aria-hidden="true">{VERDICT_ICON[rec.verdict]}</span> {VERDICT_LABEL[rec.verdict]}
+                <VerdictIcon verdict={rec.verdict} /> {VERDICT_LABEL[rec.verdict]}
               </span>
             ) : (
               <span className="text-neutral text-sm rounded-full bg-surface px-3 py-1">
@@ -319,7 +337,7 @@ function RecommendationDetailContent() {
         <section className="flex items-center gap-2 flex-wrap">
           {rec.verdict ? (
             <span className="text-sm px-3 py-1 rounded-full bg-surface font-medium text-text">
-              <span aria-hidden="true">{VERDICT_ICON[rec.verdict]}</span> {VERDICT_LABEL[rec.verdict]}
+              <VerdictIcon verdict={rec.verdict} /> {VERDICT_LABEL[rec.verdict]}
             </span>
           ) : (
             <span className="text-neutral text-sm rounded-full bg-surface px-3 py-1">
@@ -393,7 +411,7 @@ function RecommendationDetailContent() {
                     verdict === v ? "bg-primary text-white" : "bg-background text-text border border-neutral/75"
                   }`}
                 >
-                  <span aria-hidden="true">{VERDICT_ICON[v]}</span>
+                  <VerdictIcon verdict={v} />
                 </button>
               ))}
             </div>
@@ -422,7 +440,7 @@ function RecommendationDetailContent() {
                 disabled={removeFromCollection.isPending}
                 className="min-h-11 rounded-full border border-neutral/75 bg-surface px-4 py-1 text-sm disabled:opacity-50"
               >
-                {c.collection.icon ? <span aria-hidden="true">{c.collection.icon} </span> : null}{c.collection.name} <span aria-hidden="true">{removeFromCollection.isPending ? "..." : "✕"}</span>
+                <Folder aria-hidden="true" size={14} className="mr-1 inline" />{c.collection.name} <span aria-hidden="true">{removeFromCollection.isPending ? "..." : "✕"}</span>
               </button>
             ))}
             <button
@@ -446,7 +464,7 @@ function RecommendationDetailContent() {
                       disabled={addToCollection.isPending}
                       className="flex min-h-11 w-full items-center text-left px-3 py-1 text-sm hover:bg-background rounded-lg disabled:opacity-50"
                     >
-                      {addToCollection.isPending ? "Adicionando..." : <>{c.icon ? <span aria-hidden="true">{c.icon} </span> : null}{c.name}</>}
+                      {addToCollection.isPending ? "Adicionando..." : <><Folder aria-hidden="true" size={14} className="mr-1 inline" />{c.name}</>}
                     </button>
                   </li>
                 ))}
@@ -751,6 +769,27 @@ function RecommendationDetailContent() {
                         {linkPlace.isPending ? "Vinculando..." : c.name}
                       </button>
                     ))}
+                  </div>
+                )}
+                {duplicatePlace && (
+                  <div role="alert" className="flex flex-col gap-2 rounded-xl bg-surface px-4 py-3">
+                    <p className="text-sm text-text">
+                      Já existe um local muito parecido: <strong>{duplicatePlace.name}</strong>
+                      {duplicatePlace.address ? ` (${duplicatePlace.address})` : ""}. Use o
+                      existente em vez de criar outro.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        linkPlace.mutate(
+                          { placeId: duplicatePlace.id },
+                          { onSuccess: () => { setDuplicatePlace(null); setPlaceName(""); setShowPlaceForm(false); } },
+                        )
+                      }
+                      className="min-h-11 rounded-xl bg-primary px-4 text-sm font-medium text-white"
+                    >
+                      Usar {duplicatePlace.name}
+                    </button>
                   </div>
                 )}
                 <button

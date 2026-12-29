@@ -13,6 +13,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let title = "Internal Server Error";
     let detail: string | undefined;
+    let extensions: Record<string, unknown> = {};
 
     if (exception instanceof ZodError) {
       status = HttpStatus.BAD_REQUEST;
@@ -23,6 +24,12 @@ export class HttpExceptionFilter implements ExceptionFilter {
       title = exception.name;
       const response = exception.getResponse();
       detail = typeof response === "string" ? response : (response as any).message;
+      // Membros de extensão do RFC 7807 (ex.: existingPlace no 409 da
+      // deduplicação com trava) viajam junto do problem+json.
+      if (typeof response === "object" && response !== null) {
+        const { message, error, statusCode, ...rest } = response as any;
+        extensions = rest;
+      }
     } else if (exception instanceof Error) {
       detail = exception.message;
     }
@@ -33,6 +40,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       status,
       detail,
       instance: req.url,
+      ...extensions,
     });
   }
 }

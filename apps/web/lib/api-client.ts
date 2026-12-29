@@ -8,6 +8,9 @@ export class ApiError extends Error {
     public status: number,
     public title: string,
     public detail?: string,
+    // Membros de extensão do problem+json (ex.: existingPlace no 409 da
+    // deduplicação com trava de local, Theo em 2026-12-29 às 19:52).
+    public existingPlace?: { id: string; name: string; address?: string | null },
   ) {
     super(detail ?? title);
   }
@@ -28,7 +31,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
   if (!res.ok) {
     const problem = await res.json().catch(() => ({}));
-    throw new ApiError(res.status, problem.title ?? res.statusText, problem.detail);
+    throw new ApiError(res.status, problem.title ?? res.statusText, problem.detail, problem.existingPlace);
   }
   if (res.status === 204) return undefined as T;
   return res.json();
