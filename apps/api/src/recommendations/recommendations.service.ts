@@ -86,12 +86,40 @@ async createShareCode(spaceId: string, recommendationId: string, userId: string)
           }),
           ...(filters.categoryId && { categoryId: filters.categoryId }),
         },
-        include: { places: { include: { place: true } }, photos: true, category: { select: { name: true, icon: true } } },
+        include: {
+          places: { include: { place: true } },
+          photos: true,
+          category: { select: { name: true, icon: true } },
+          _count: { select: { experiences: true } },
+        },
       });
 
+      // Ordenação da Busca (decisão de Theo em 2026-12-29 às 19:20):
+      // Recentes / Melhores avaliados / Mais experimentados valem também
+      // com termo; sem sort explícito, mantém a relevância da busca.
+      // "Mais experimentados" = contagem de Experience (experiences_desc,
+      // já existia em resolveOrderBy para a lista sem termo).
       const rank = new Map(ids.map((id, i) => [id, i]));
-      rows.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
-      return { items: await this.withSignedPhotos(rows.slice(0, take)), nextCursor: null };
+      if (filters.sort === "rating_desc") {
+        rows.sort((a, b) => Number(b.rating ?? -1) - Number(a.rating ?? -1) || rank.get(a.id)! - rank.get(b.id)!);
+      } else if (filters.sort === "experiences_desc") {
+        rows.sort((a, b) => b._count.experiences - a._count.experiences || rank.get(a.id)! - rank.get(b.id)!);
+      } else if (filters.sort === "recent") {
+        rows.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || rank.get(a.id)! - rank.get(b.id)!);
+      } else {
+        rows.sort((a, b) => rank.get(a.id)! - rank.get(b.id)!);
+      }
+      // Cursor também com termo (decisão de Theo em 2026-12-29 às 19:17:
+      // busca mostra tudo em lotes de 30, rolagem contínua, sem paginação
+      // numerada). O cursor é o id do último item do lote anterior, na
+      // ordem de relevância; cursor desconhecido recomeça do início.
+      const start = filters.cursor ? rows.findIndex((r) => r.id === filters.cursor) + 1 : 0;
+      const pageRows = rows.slice(start, start + take);
+      const hasMore = start + take < rows.length;
+      return {
+        items: await this.withSignedPhotos(pageRows.map(({ _count, ...rest }) => rest)),
+        nextCursor: hasMore ? pageRows[pageRows.length - 1].id : null,
+      };
     }
 
     const rows = await this.prisma.recommendation.findMany({

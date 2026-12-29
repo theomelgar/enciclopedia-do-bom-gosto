@@ -14,15 +14,11 @@ export default function HomePage() {
   const router = useRouter();
   const [q, setQ] = useState("");
 
-  const SORT_OPTIONS = [
-    { value: "recent", label: "Recentes" },
-    { value: "experiences_desc", label: "Mais experimentadas" },
-    { value: "experiences_asc", label: "Menos experimentadas" },
-    { value: "rating_desc", label: "Melhor avaliadas" },
-    { value: "rating_asc", label: "Pior avaliadas" },
-  ] as const;
-  const [sort, setSort] = useState<(typeof SORT_OPTIONS)[number]["value"]>("recent");
-  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useRecommendations({ sort });
+  // Sem seletor de ordenação na Home (decisão de Theo em 2026-12-29 às
+  // 19:20: "faz mais sentido ficar esse filtro de ordenação na tela de
+  // buscar do que na principal" — a tela principal é sugestão, não lista
+  // para ordenar). Ordem padrão da API: recentes primeiro.
+  const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = useRecommendations({});
   const { data: suggestions, isLoading: suggestionsLoading } = useSuggestions();
   const { data: collections, isLoading: collectionsLoading } = useCollections();
   
@@ -143,19 +139,8 @@ export default function HomePage() {
       <section>
         <div className="flex items-center justify-between mb-2">
           <h2 className="font-display text-sm tracking-wide uppercase text-neutral">Recomendações</h2>
-          <select
-            aria-label="Ordenar recomendações"
-            value={sort}
-            onChange={(e) => setSort(e.target.value as any)}
-            className="min-h-11 text-sm bg-surface border border-neutral/75 rounded-full ms-1 text-center py-1 px-2 text-text"
-          >
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>{o.label}</option>
-            ))}
-          </select>
         </div>
-        {/* Trocar a ordenação mantém os cards anteriores (esmaecidos) até a
-            nova ordem chegar; skeleton só no carregamento frio. */}
+        {/* Skeleton só no carregamento frio; refetch mantém os cards. */}
         {isLoading && !data && <RecommendationCardsSkeleton />}
         {error && !data && (
           <ErrorState

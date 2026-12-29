@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 
 interface RecommendationListItem {
@@ -43,6 +43,34 @@ export function useRecommendations(filters: RecommendationFilters = {}) {
     // Loading granular: trocar busca/filtro/ordenação mantém os resultados
     // anteriores na tela (isPlaceholderData) em vez de voltar ao skeleton;
     // skeleton só no carregamento frio, sem nada lido ainda.
+    placeholderData: keepPreviousData,
+  });
+}
+
+// Busca infinita em lotes (decisão de Theo em 2026-12-29 às 19:17): sem
+// termo/filtro, a busca mostra tudo que existe na base, em grade de 2
+// colunas, carregando 30 por vez com rolagem contínua e sem paginação
+// numerada — descoberta de quem não sabe o que procura. É a própria base,
+// finita, com fim perceptível; não é feed de retenção. O cursor já existia
+// na API (inclusive com termo, pela ordem de relevância).
+export const SEARCH_PAGE_SIZE = 30;
+
+export function useInfiniteRecommendations(filters: RecommendationFilters = {}) {
+  return useInfiniteQuery({
+    queryKey: ["recommendations", "infinite", filters],
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => {
+      const params = new URLSearchParams();
+      if (filters.q) params.set("q", filters.q);
+      if (filters.status) params.set("status", filters.status);
+      if (filters.collectionId) params.set("collectionId", filters.collectionId);
+      if (filters.categoryId) params.set("categoryId", filters.categoryId);
+      if (filters.sort) params.set("sort", filters.sort);
+      params.set("limit", String(filters.limit ?? SEARCH_PAGE_SIZE));
+      if (pageParam) params.set("cursor", pageParam);
+      return apiClient.get<CursorPage<RecommendationListItem>>(`/recommendations?${params}`);
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
   });
 }
