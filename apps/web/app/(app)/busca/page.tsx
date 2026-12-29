@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { MapPin, Clock, Star, Users } from "lucide-react";
+import { MapPin, Clock, Star, StarOff, Users, User } from "lucide-react";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useInfiniteRecommendations, SEARCH_PAGE_SIZE } from "@/hooks/use-recommendations";
 import { ErrorState } from "@/components/ErrorState";
@@ -100,9 +100,14 @@ function BuscaContent() {
   const [q, setQ] = useState(searchParams.get("q") ?? "");
 
   // Ordenação mora na Busca, não na Home (decisão de Theo em 2026-12-29
-  // às 19:20). Três opções: Recentes, Melhores avaliados e Mais
-  // experimentados (contagem de Experience; a API já ordenava assim).
-  const [sort, setSort] = useState<"recent" | "rating_desc" | "experiences_desc">("recent");
+  // às 19:20), com TODAS as cinco ordenações do seletor antigo da Home:
+  // a redução para três foi revertida por ele no mesmo dia às 19:34
+  // ("E você não colocou todas as ordenações que tinham anteriormente").
+  // Valores conferidos no histórico do código (SORT_OPTIONS antigo):
+  // recent, experiences_desc, experiences_asc, rating_desc, rating_asc.
+  const [sort, setSort] = useState<
+    "recent" | "rating_desc" | "rating_asc" | "experiences_desc" | "experiences_asc"
+  >("recent");
   const recQuery = useInfiniteRecommendations({ q, collectionId, categoryId, sort, limit: SEARCH_PAGE_SIZE });
   const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = recQuery;
   const recItems = data?.pages.flatMap((page) => page.items) ?? [];
@@ -115,8 +120,28 @@ function BuscaContent() {
   const showRecommendations = mode !== "places";
   const showPlaces = mode !== "recommendations";
   const placeGroups = groupPlacesByLocation(places);
-  const totalResults =
-    (showRecommendations ? recItems.length : 0) + (showPlaces ? places.length : 0);
+  // Totalizador logo abaixo do campo de busca (pedido de Theo em
+  // 2026-12-29 às 19:36: "Acho melhor colocar o totalizador de
+  // resultados embaixo logo embaixo da do buscar" — "Para eu ter uma
+  // noção de quantos resultados trouxe."). Total real do filtro atual
+  // (termo, modo e categoria; ordenação não muda o total), vindo da API
+  // — não é a contagem do lote carregado. Sem badge de urgência: texto
+  // calmo, e o anúncio por role="status" só muda quando o total muda,
+  // nunca a cada lote da rolagem.
+  const recTotal = data?.pages[0]?.total;
+  const placesTotal = placesQuery.data?.pages[0]?.total;
+  const totalsReady =
+    (!showRecommendations || recTotal !== undefined) &&
+    (!showPlaces || placesTotal !== undefined);
+  const fmt = (n: number) => n.toLocaleString("pt-BR");
+  const totalLabel = !totalsReady
+    ? "Contando resultados…"
+    : mode === "recommendations"
+      ? `${fmt(recTotal ?? 0)} ${recTotal === 1 ? "recomendação" : "recomendações"}`
+      : mode === "places"
+        ? `${fmt(placesTotal ?? 0)} ${placesTotal === 1 ? "local" : "locais"}`
+        : `${fmt((recTotal ?? 0) + (placesTotal ?? 0))} ${(recTotal ?? 0) + (placesTotal ?? 0) === 1 ? "resultado" : "resultados"} · ${fmt(recTotal ?? 0)} ${recTotal === 1 ? "recomendação" : "recomendações"} · ${fmt(placesTotal ?? 0)} ${placesTotal === 1 ? "local" : "locais"}`;
+  const totalsStale = isPlaceholderData || placesQuery.isPlaceholderData;
 
   return (
     <main id="conteudo" tabIndex={-1} className="min-h-screen p-4 flex flex-col gap-4">
@@ -136,114 +161,144 @@ function BuscaContent() {
           autoFocus
         />
       </header>
-      <div className="flex gap-2" role="group" aria-label="Tipo de resultado">
-        {([
-          ["all", "Tudo"],
-          ["recommendations", "Recomendações"],
-          ["places", "Locais"],
-        ] as const).map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={mode === value}
-            onClick={() => setMode(value)}
-            className={`min-h-11 rounded-full border px-4 text-sm active:scale-[0.98] ${
-              mode === value
-                ? "bg-primary text-white border-primary"
-                : "bg-surface text-text border-neutral/75"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      {/* Ordenação em três pílulas com ícone lucide + texto (forma definida
-          por Theo em 2026-12-29 às 19:20; ele ponderou "pode ser abas
-          talvez, não sei" — experimento em pílulas na linguagem visual dos
-          chips de coleção, referência dele, para clicar rápido e julgar no
-          teste). Ícone sempre com label (Jakob), alvo de 44px, ativo
-          inequívoco além da cor (aria-pressed + semibold + ícone mais
-          grosso), sem skeleton: controle fixo. Só aparece quando há
-          recomendações na tela; locais seguem por localização. */}
-      {showRecommendations && (
-        <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" role="group" aria-label="Ordenar recomendações">
+      <p
+        role="status"
+        aria-busy={!totalsReady}
+        className={`-mt-1 min-h-5 text-sm text-neutral transition-opacity ${totalsStale ? "opacity-60" : ""}`}
+      >
+        {totalLabel}
+      </p>
+      {/* Hierarquia dos controles (correção do defeito apontado por Theo
+          em 2026-12-29 às 19:34: "tá com o botão todas embaixo dos
+          filtros das ordenações que eu te pedi", coisa "extremamente
+          esquisita"). Antes eram três fileiras de pílulas empilhadas com
+          o mesmo peso e o chip "Todas" nascia sozinho na fileira de
+          categorias, órfão, enquanto as categorias não chegavam.
+          Agora: modos como controle segmentado de largura total (nível
+          principal), e ordenação e categoria como grupos rotulados,
+          agrupados com respiro menor entre si do que para os resultados.
+          O grupo de categorias só existe quando há categorias (ou um
+          filtro vindo da URL para limpar): sem categorias, sem fileira
+          órfã; carregando, sem skeleton e sem "Todas" sozinho. */}
+      <section aria-label="Filtros e ordenação da busca" className="flex flex-col gap-3">
+        <div className="flex gap-2" role="group" aria-label="Tipo de resultado">
           {([
-            { value: "recent", label: "Recentes", icon: Clock },
-            { value: "rating_desc", label: "Melhores avaliados", icon: Star },
-            { value: "experiences_desc", label: "Mais experimentados", icon: Users },
-          ] as const).map(({ value, label, icon: Icon }) => {
-            const active = sort === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setSort(value)}
-                className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm active:scale-[0.98] ${
-                  active
-                    ? "bg-primary font-semibold text-white"
-                    : "border border-neutral/75 bg-surface text-text"
-                }`}
-              >
-                <Icon size={16} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
-                {label}
-              </button>
-            );
-          })}
+            ["all", "Tudo"],
+            ["recommendations", "Recomendações"],
+            ["places", "Locais"],
+          ] as const).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={mode === value}
+              onClick={() => setMode(value)}
+              className={`min-h-11 flex-1 rounded-full border px-3 text-sm active:scale-[0.98] ${
+                mode === value
+                  ? "bg-primary font-semibold text-white border-primary"
+                  : "bg-surface text-text border-neutral/75"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
-      )}
-        {/* Filtro fixo renderiza imediatamente, sem skeleton (bug apontado
-            por Theo em 2026-12-29 às 19:18: os botões de filtro mostravam
-            skeleton, mas são fixos, já se sabe o que vão ser). O chip
-            "Todas" já existe antes das categorias chegarem; elas só
-            acrescentam chips à direita, sem empurrar os resultados.
-            Skeleton é só do conteúdo/resultados — mesma regra de loading
-            granular: carregar só o conteúdo, não o filtro. */}
+        {/* Ordenação nas cinco pílulas com ícone lucide + texto (forma
+            definida por Theo em 2026-12-29 às 19:20, linguagem dos chips
+            de coleção; conjunto completo restaurado às 19:34). Ícone
+            sempre com label (Jakob), alvo de 44px, ativo inequívoco além
+            da cor (aria-pressed + semibold + ícone mais grosso), sem
+            skeleton: controle fixo. Só aparece quando há recomendações
+            na tela; locais seguem por localização. */}
         {showRecommendations && (
-        <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1" aria-busy={categoriesLoading}>
-          <button
-            type="button"
-            aria-pressed={categoryId === undefined}
-            onClick={() => setCategoryId(undefined)}
-            className={`shrink-0 min-h-11 flex items-center rounded-full px-4 text-sm border active:scale-[0.98] ${
-              categoryId === undefined
-                ? "bg-primary text-white border-primary"
-                : "bg-surface text-text border-neutral/75"
-            }`}
-          >
-            Todas
-          </button>
-          {(categories ?? []).map((c) => {
-            const active = categoryId === c.id;
-            return (
+          <div className="flex flex-col gap-1.5">
+            <span id="busca-ordenar-label" className="text-sm text-neutral">
+              Ordenar por
+            </span>
+            <div
+              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+              role="group"
+              aria-labelledby="busca-ordenar-label"
+            >
+              {([
+                { value: "recent", label: "Recentes", icon: Clock },
+                { value: "rating_desc", label: "Melhores avaliados", icon: Star },
+                { value: "rating_asc", label: "Piores avaliados", icon: StarOff },
+                { value: "experiences_desc", label: "Mais experimentados", icon: Users },
+                { value: "experiences_asc", label: "Menos experimentados", icon: User },
+              ] as const).map(({ value, label, icon: Icon }) => {
+                const active = sort === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSort(value)}
+                    className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm active:scale-[0.98] ${
+                      active
+                        ? "bg-primary font-semibold text-white"
+                        : "border border-neutral/75 bg-surface text-text"
+                    }`}
+                  >
+                    <Icon size={16} strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+        {/* Categoria: "Todas" é o primeiro chip do grupo, nunca uma
+            fileira sozinha (defeito de 2026-12-29 às 19:34). Sem
+            skeleton em controle fixo (feedback das 19:18); as categorias
+            são dados e o grupo inteiro só entra quando elas existem. */}
+        {showRecommendations && ((categories?.length ?? 0) > 0 || categoryId) && (
+          <div className="flex flex-col gap-1.5">
+            <span id="busca-categoria-label" className="text-sm text-neutral">
+              Categoria
+            </span>
+            <div
+              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+              role="group"
+              aria-labelledby="busca-categoria-label"
+              aria-busy={categoriesLoading}
+            >
               <button
-                key={c.id}
                 type="button"
-                aria-pressed={active}
-                onClick={() => setCategoryId(active ? undefined : c.id)}
-                className={`shrink-0 min-h-11 flex items-center rounded-full px-4 text-sm border active:scale-[0.98] ${
-                  active
-                    ? "bg-primary text-white border-primary"
+                aria-pressed={categoryId === undefined}
+                onClick={() => setCategoryId(undefined)}
+                className={`flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm active:scale-[0.98] ${
+                  categoryId === undefined
+                    ? "bg-primary font-semibold text-white border-primary"
                     : "bg-surface text-text border-neutral/75"
                 }`}
               >
-                {c.icon ? <span aria-hidden="true">{c.icon} </span> : null}{c.name}
+                Todas
               </button>
-            );
-          })}
-        </div>
-      )}
+              {(categories ?? []).map((c) => {
+                const active = categoryId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setCategoryId(active ? undefined : c.id)}
+                    className={`flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm active:scale-[0.98] ${
+                      active
+                        ? "bg-primary font-semibold text-white border-primary"
+                        : "bg-surface text-text border-neutral/75"
+                    }`}
+                  >
+                    {c.icon ? <span aria-hidden="true">{c.icon} </span> : null}{c.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
       {/* Só os resultados carregam: skeleton apenas no frio; ao digitar ou
           trocar o filtro, os resultados anteriores ficam (levemente
           esmaecidos) até os novos chegarem. */}
-      <p role="status" className="sr-only">
-        {!isFetching && !placesQuery.isFetching && (data || placesQuery.data)
-          ? totalResults === 0
-            ? "Nada encontrado."
-            : `${totalResults} ${totalResults === 1 ? "resultado encontrado" : "resultados encontrados"}.`
-          : ""}
-      </p>
-
       {showRecommendations && (
         <section aria-labelledby="busca-recomendacoes" className="flex flex-col gap-3">
           <h2 id="busca-recomendacoes" className="font-display text-base text-text">
@@ -365,8 +420,8 @@ export default function BuscaPage() {
                 type="button"
                 disabled
                 aria-pressed={i === 0}
-                className={`min-h-11 rounded-full border px-4 text-sm ${
-                  i === 0 ? "bg-primary text-white border-primary" : "bg-surface text-text border-neutral/75"
+                className={`min-h-11 flex-1 rounded-full border px-3 text-sm ${
+                  i === 0 ? "bg-primary font-semibold text-white border-primary" : "bg-surface text-text border-neutral/75"
                 }`}
               >
                 {label}

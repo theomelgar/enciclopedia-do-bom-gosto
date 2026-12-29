@@ -114,7 +114,8 @@ export class PlacesService {
         ...cursorArgs(filters.cursor, take),
       });
       const page = toCursorPage(rows, take);
-      return { ...page, items: await Promise.all(page.items.map((r) => this.signPlaceRow(r))) };
+      const total = await this.prisma.place.count({ where });
+      return { ...page, total, items: await Promise.all(page.items.map((r) => this.signPlaceRow(r))) };
     }
 
     const rows = await this.prisma.place.findMany({
@@ -126,7 +127,9 @@ export class PlacesService {
       },
       ...cursorArgs(filters.cursor, take),
     });
-    return toCursorPage(rows, take);
+    // Totalizador da Busca (Theo, 2026-12-29 às 19:36).
+    const total = await this.prisma.place.count({ where });
+    return { ...toCursorPage(rows, take), total };
   }
 
   create(spaceId: string, userId: string, dto: CreatePlaceInput) {

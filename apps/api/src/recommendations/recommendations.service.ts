@@ -74,7 +74,7 @@ async createShareCode(spaceId: string, recommendationId: string, userId: string)
 
     if (filters.q) {
       const ids = await this.searchService.searchIds(spaceId, filters.q);
-      if (ids.length === 0) return { items: [], nextCursor: null };
+      if (ids.length === 0) return { items: [], nextCursor: null, total: 0 };
 
       const rows = await this.prisma.recommendation.findMany({
         where: {
@@ -94,16 +94,22 @@ async createShareCode(spaceId: string, recommendationId: string, userId: string)
         },
       });
 
-      // Ordenação da Busca (decisão de Theo em 2026-12-29 às 19:20):
-      // Recentes / Melhores avaliados / Mais experimentados valem também
-      // com termo; sem sort explícito, mantém a relevância da busca.
-      // "Mais experimentados" = contagem de Experience (experiences_desc,
-      // já existia em resolveOrderBy para a lista sem termo).
+      // Ordenação da Busca (decisão de Theo em 2026-12-29 às 19:20,
+      // conjunto completo restaurado às 19:34): as cinco ordenações do
+      // seletor antigo — Recentes, Melhores avaliados, Piores avaliados,
+      // Mais experimentados e Menos experimentados — valem também com
+      // termo; sem sort explícito, mantém a relevância da busca.
+      // "Experimentados" = contagem de Experience. Sem nota (rating
+      // nulo) vai para o fim nas duas direções, como no resolveOrderBy.
       const rank = new Map(ids.map((id, i) => [id, i]));
       if (filters.sort === "rating_desc") {
         rows.sort((a, b) => Number(b.rating ?? -1) - Number(a.rating ?? -1) || rank.get(a.id)! - rank.get(b.id)!);
+      } else if (filters.sort === "rating_asc") {
+        rows.sort((a, b) => Number(a.rating ?? Number.POSITIVE_INFINITY) - Number(b.rating ?? Number.POSITIVE_INFINITY) || rank.get(a.id)! - rank.get(b.id)!);
       } else if (filters.sort === "experiences_desc") {
         rows.sort((a, b) => b._count.experiences - a._count.experiences || rank.get(a.id)! - rank.get(b.id)!);
+      } else if (filters.sort === "experiences_asc") {
+        rows.sort((a, b) => a._count.experiences - b._count.experiences || rank.get(a.id)! - rank.get(b.id)!);
       } else if (filters.sort === "recent") {
         rows.sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || rank.get(a.id)! - rank.get(b.id)!);
       } else {
@@ -119,24 +125,32 @@ async createShareCode(spaceId: string, recommendationId: string, userId: string)
       return {
         items: await this.withSignedPhotos(pageRows.map(({ _count, ...rest }) => rest)),
         nextCursor: hasMore ? pageRows[pageRows.length - 1].id : null,
+        // Totalizador da Busca (pedido de Theo em 2026-12-29 às 19:36:
+        // "Para eu ter uma noção de quantos resultados trouxe.").
+        total: rows.length,
       };
     }
 
-    const rows = await this.prisma.recommendation.findMany({
-      where: {
-        spaceId,
-        status: filters.status as any,
-        ...(filters.collectionId && {
-          collections: { some: { collectionId: filters.collectionId } },
-        }),
-        ...(filters.categoryId && { categoryId: filters.categoryId }),
-      },
-      include: { places: { include: { place: true } }, photos: true, category: { select: { name: true, icon: true } } },
-      orderBy: this.resolveOrderBy(filters.sort),
-      ...cursorArgs(filters.cursor, take),
-    });
+    const where = {
+      spaceId,
+      status: filters.status as any,
+      ...(filters.collectionId && {
+        collections: { some: { collectionId: filters.collectionId } },
+      }),
+      ...(filters.categoryId && { categoryId: filters.categoryId }),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.recommendation.findMany({
+        where,
+        include: { places: { include: { place: true } }, photos: true, category: { select: { name: true, icon: true } } },
+        orderBy: this.resolveOrderBy(filters.sort),
+        ...cursorArgs(filters.cursor, take),
+      }),
+      // Totalizador da Busca (Theo, 2026-12-29 às 19:36).
+      this.prisma.recommendation.count({ where }),
+    ]);
     const page = toCursorPage(rows, take);
-    return { ...page, items: await this.withSignedPhotos(page.items) };
+    return { ...page, total, items: await this.withSignedPhotos(page.items) };
   }
   
   async create(spaceId: string, userId: string, dto: CreateRecommendationInput) {

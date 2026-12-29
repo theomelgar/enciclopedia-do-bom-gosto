@@ -40,7 +40,7 @@ export function useInfinitePlaces(q = "") {
       const params = new URLSearchParams({ limit: "30" });
       if (q.trim()) params.set("q", q.trim());
       if (pageParam) params.set("cursor", pageParam);
-      return apiClient.get<{ items: PlaceListItem[]; nextCursor: string | null }>(`/places?${params}`);
+      return apiClient.get<{ items: PlaceListItem[]; nextCursor: string | null; total?: number }>(`/places?${params}`);
     },
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     placeholderData: keepPreviousData,
