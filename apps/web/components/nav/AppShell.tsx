@@ -67,14 +67,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           AppShell quem reserva esse espaço, nunca padding ad-hoc por página. */}
       <div className="flex-1 min-w-0 pb-[calc(84px+env(safe-area-inset-bottom))] md:pb-0">
         {/* Chrome superior mobile: marca à esquerda, avatar do Perfil à
-            direita (decisão de Theo em 2026-12-29). Recolhe ao rolar para
+            direita (decisão de Theo em 2026-12-29). Respiro: px-5/py-2 e
+            gap-4 entre título e bolinha (defeito de teste de Theo em
+            2026-12-29 às 19:22: topo "muito grudada, encostando no ícone
+            do perfil e no título"); safe-area no topo, sem aumentar
+            altura permanente porque o topo recolhe ao rolar. Recolhe ao rolar para
             baixo e volta ao rolar para cima (feedback de Theo às 19:12:
             topo fixo eterno desorienta); no desktop a Sidebar já cumpre
             esse papel. */}
         <header
           ref={headerRef}
           onFocus={() => setTopHidden(false)}
-          className={`md:hidden sticky top-0 z-30 flex items-center justify-between border-b border-neutral/20 bg-background/95 px-4 backdrop-blur transition-transform duration-200 ${
+          className={`md:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-neutral/20 bg-background/95 px-5 py-2 backdrop-blur transition-transform duration-200 ${
             topHidden ? "-translate-y-full" : "translate-y-0"
           }`}
           style={{ paddingTop: "env(safe-area-inset-top)" }}
@@ -91,7 +95,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             href="/home"
             aria-label="Enciclopédia do Bom Gosto — início"
             aria-current={pathname === "/home" ? "page" : undefined}
-            className="flex min-h-11 items-center font-display text-[15px] leading-tight text-primary-accent underline decoration-neutral/50 underline-offset-4 active:opacity-70"
+            className="flex min-h-11 min-w-0 items-center font-display text-[15px] leading-tight text-primary-accent underline decoration-neutral/50 underline-offset-4 active:opacity-70"
           >
             Enciclopédia do Bom Gosto
           </Link>
