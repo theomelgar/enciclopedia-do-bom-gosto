@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 import { NAV_ITEMS } from "./nav-items";
 
-export function Sidebar({ onAddClick }: { onAddClick: () => void }) {
+export function Sidebar({ onAddClick, onNearbyClick }: { onAddClick: () => void; onNearbyClick: () => void }) {
   const pathname = usePathname();
   const navItems = NAV_ITEMS.filter((i) => i.key !== "perfil");
   const perfil = NAV_ITEMS.find((i) => i.key === "perfil")!;
@@ -43,6 +43,14 @@ export function Sidebar({ onAddClick }: { onAddClick: () => void }) {
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={onNearbyClick}
+          className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-text transition hover:bg-surface/60 active:scale-[0.99]"
+        >
+          <MapPin size={19} strokeWidth={1.75} className="text-neutral" />
+          Perto de mim
+        </button>
       </nav>
 
       <div className="flex-1" />

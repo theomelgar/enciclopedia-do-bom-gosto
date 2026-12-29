@@ -86,7 +86,7 @@ async createShareCode(spaceId: string, recommendationId: string, userId: string)
           }),
           ...(filters.categoryId && { categoryId: filters.categoryId }),
         },
-        include: { places: { include: { place: true } }, photos: true },
+        include: { places: { include: { place: true } }, photos: true, category: { select: { name: true, icon: true } } },
       });
 
       const rank = new Map(ids.map((id, i) => [id, i]));
@@ -103,7 +103,7 @@ async createShareCode(spaceId: string, recommendationId: string, userId: string)
         }),
         ...(filters.categoryId && { categoryId: filters.categoryId }),
       },
-      include: { places: { include: { place: true } }, photos: true },
+      include: { places: { include: { place: true } }, photos: true, category: { select: { name: true, icon: true } } },
       orderBy: this.resolveOrderBy(filters.sort),
       ...cursorArgs(filters.cursor, take),
     });

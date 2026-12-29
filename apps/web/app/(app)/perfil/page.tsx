@@ -6,6 +6,7 @@ import { useSpaceMembers } from "@/hooks/use-space-members";
 import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { LogOut, Sun, Moon, Monitor } from "lucide-react";
+import { RowsSkeleton, Spinner } from "@/components/Skeleton";
 import { useMe } from "@/hooks/use-me";
 import { useUploadAvatar } from "@/hooks/use-profile";
 import { useAvatarUrl } from "@/hooks/use-avatar-url";
@@ -18,15 +19,20 @@ export default function PerfilPage() {
   const uploadAvatar = useUploadAvatar();
   const { theme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+  const [registeringPasskey, setRegisteringPasskey] = useState(false);
   useEffect(() => setMounted(true), []);
 
   async function handleSignOut() {
+    setSigningOut(true);
     await supabase.auth.signOut();
     router.replace("/login");
   }
 
   async function handleRegisterPasskey() {
+    setRegisteringPasskey(true);
     const { data, error } = await supabase.auth.registerPasskey();
+    setRegisteringPasskey(false);
     if (error) {
      alert("Não deu pra cadastrar: " + error.message);
      return;
@@ -66,7 +72,7 @@ export default function PerfilPage() {
       </section>
       <section>
         <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Espaço</h2>
-        {isLoading && <p className="text-sm text-neutral">Carregando...</p>}
+        {isLoading && <RowsSkeleton count={2} label="Carregando membros do espaço" />}
         <ul className="flex flex-col gap-1">
           {members?.map((m) => (
             <li key={m.id} className="flex items-center justify-between rounded-xl bg-surface px-3 py-3 text-sm">
@@ -95,9 +101,11 @@ export default function PerfilPage() {
         <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Segurança</h2>
         <button
           onClick={handleRegisterPasskey}
-          className="rounded-xl bg-surface px-4 py-3 text-sm text-primary-accent font-medium"
+          disabled={registeringPasskey}
+          className="inline-flex items-center gap-2 rounded-xl bg-surface px-4 py-3 text-sm text-primary-accent font-medium disabled:opacity-60"
         >
-          Ativar passkey neste dispositivo
+          {registeringPasskey && <Spinner />}
+          {registeringPasskey ? "Ativando passkey..." : "Ativar passkey neste dispositivo"}
         </button>
       </section>
       <section>
@@ -125,10 +133,11 @@ export default function PerfilPage() {
       </section>
       <button
         onClick={handleSignOut}
-        className="flex items-center justify-center gap-2 rounded-xl border border-destructive/30 text-destructive py-3 text-sm font-medium"
+        disabled={signingOut}
+        className="flex items-center justify-center gap-2 rounded-xl border border-destructive/30 text-destructive py-3 text-sm font-medium disabled:opacity-60"
       >
-        <LogOut size={16} />
-        Sair
+        {signingOut ? <Spinner /> : <LogOut size={16} />}
+        {signingOut ? "Saindo..." : "Sair"}
       </button>
     </main>
   );

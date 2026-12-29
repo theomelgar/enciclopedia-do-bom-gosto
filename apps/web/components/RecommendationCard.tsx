@@ -1,0 +1,119 @@
+"use client";
+
+import Link from "next/link";
+import { Spinner } from "@/components/Skeleton";
+
+export interface RecommendationCardItem {
+  id: string;
+  name: string;
+  status: string;
+  verdict: string | null;
+  rating?: string | number | null;
+  category?: { name: string; icon: string | null } | null;
+  photos: { url: string }[];
+}
+
+const VERDICT_LABEL: Record<string, string> = {
+  RECOMMEND: "Recomendo",
+  EMERGENCY_ONLY: "Só em emergência",
+  NOT_RECOMMEND: "Não recomendo",
+};
+
+function formatRating(rating: string | number | null | undefined) {
+  if (rating == null || rating === "") return null;
+  const value = Number(rating);
+  if (!Number.isFinite(value)) return null;
+  return value.toLocaleString("pt-BR", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
+
+interface RecommendationCardProps {
+  recommendation: RecommendationCardItem;
+  href?: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  navigating?: boolean;
+}
+
+export function RecommendationCard({
+  recommendation,
+  href,
+  onClick,
+  disabled = false,
+  navigating = false,
+}: RecommendationCardProps) {
+  const photo = recommendation.photos[0]?.url;
+  const wantToTry = recommendation.status === "WANT_TO_TRY";
+  const rating = formatRating(recommendation.rating);
+  const verdictLabel = recommendation.verdict ? VERDICT_LABEL[recommendation.verdict] : null;
+  const verdictLine = wantToTry
+    ? null
+    : [rating ? `★ ${rating}` : null, verdictLabel].filter(Boolean).join(" · ");
+
+  const content = (
+    <>
+      {photo ? (
+        <img
+          src={photo}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+        />
+      ) : (
+        <div className="absolute inset-0 flex items-center justify-center bg-primary/15 pb-10">
+          <span aria-hidden="true" className="text-6xl drop-shadow-sm">
+            {recommendation.category?.icon ?? "✨"}
+          </span>
+        </div>
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+      {wantToTry && (
+        <span className="absolute left-2.5 top-2.5 rounded-full bg-amber-300 px-2.5 py-1 text-[11px] font-bold tracking-wide text-amber-950 shadow-sm">
+          QUERO IR
+        </span>
+      )}
+      <div className="absolute inset-x-0 bottom-0 p-3.5 text-white">
+        <p className="line-clamp-2 font-display text-base leading-tight drop-shadow-sm">
+          {recommendation.name}
+        </p>
+        {verdictLine && (
+          <p className="mt-1 text-[13px] font-semibold text-amber-300 drop-shadow-sm">
+            {verdictLine}
+          </p>
+        )}
+      </div>
+      {navigating && (
+        <span className="absolute inset-0 flex items-center justify-center bg-black/40 text-white">
+          <Spinner className="h-6 w-6" />
+        </span>
+      )}
+    </>
+  );
+
+  const className =
+    "group relative block h-44 w-full overflow-hidden rounded-2xl bg-surface text-left shadow-sm transition-transform active:scale-[0.98] disabled:opacity-70";
+
+  if (href) {
+    return (
+      <Link href={href} className={className} aria-label={recommendation.name}>
+        {content}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={className}
+      aria-label={recommendation.name}
+      aria-busy={navigating || undefined}
+    >
+      {content}
+    </button>
+  );
+}

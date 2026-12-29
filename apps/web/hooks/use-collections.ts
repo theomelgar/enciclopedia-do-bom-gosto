@@ -22,6 +22,8 @@ interface CollectionDetail extends CollectionItem {
       name: string;
       verdict: string | null;
       status: string;
+      rating: string | null;
+      category: { name: string; icon: string | null } | null;
       photos: { url: string }[];
     };
   }[];

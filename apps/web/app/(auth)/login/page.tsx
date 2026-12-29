@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-client";
+import { Spinner } from "@/components/Skeleton";
 
 // Fluxo: API_SPEC.md §Auth. Senha é o método primário (sessão simples, sem depender
 // de deliverability de e-mail); magic link segue como opção secundária.
@@ -100,9 +101,9 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={status === "sending"}
-            className="rounded-xl bg-primary text-white py-3 font-medium disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white py-3 font-medium disabled:opacity-60"
           >
-            {status === "sending" ? "Entrando..." : "Entrar"}
+            {status === "sending" && <Spinner />}{status === "sending" ? "Entrando..." : "Entrar"}
           </button>
           {status === "error" && <p className="text-destructive text-sm">{error}</p>}
           <button
@@ -133,9 +134,9 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={status === "sending"}
-            className="rounded-xl bg-primary text-white py-3 font-medium disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white py-3 font-medium disabled:opacity-60"
           >
-            {status === "sending" ? "Enviando..." : "Entrar com link mágico"}
+            {status === "sending" && <Spinner />}{status === "sending" ? "Enviando..." : "Entrar com link mágico"}
           </button>
           {status === "error" && (
             <p className="text-destructive text-sm">Não deu certo — tenta de novo.</p>

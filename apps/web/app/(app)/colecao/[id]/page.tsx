@@ -12,6 +12,8 @@ import {
   useAddRecommendationToCollection,
 } from "@/hooks/use-collections";
 import { ErrorState } from "@/components/ErrorState";
+import { RecommendationCard } from "@/components/RecommendationCard";
+import { RecommendationCardsSkeleton, Skeleton, Spinner } from "@/components/Skeleton";
 import { Pencil, Trash2, Check, X, Plus } from "lucide-react";
 
 export default function ColecaoDetailPage() {
@@ -44,7 +46,12 @@ export default function ColecaoDetailPage() {
     deleteCollection.mutate(id, { onSuccess: () => router.push("/colecoes") });
   }
 
-  if (isLoading) return <p className="p-4 text-neutral">Carregando...</p>;
+  if (isLoading) return (
+    <div className="min-h-screen bg-background p-4 flex flex-col gap-4">
+      <Skeleton className="h-8 w-1/2" />
+      <RecommendationCardsSkeleton />
+    </div>
+  );
   if (error || !collection) {
     return (
       <div className="p-4">
@@ -117,27 +124,15 @@ export default function ColecaoDetailPage() {
         {collection.recommendations.length === 0 && (
           <p className="text-sm text-neutral text-center py-2">Nenhuma recomendação nesta coleção ainda.</p>
         )}
-        {collection.recommendations.map(({ recommendation: r }) => (
-          <Link
-            key={r.id}
-            href={`/recomendacoes/${r.id}?fromCollectionName=${encodeURIComponent(collection.name)}`}
-            className="flex items-center gap-3 rounded-xl bg-surface p-3 shadow-sm"
-          >
-            <div className="h-14 w-14 flex-shrink-0 overflow-hidden rounded-lg bg-primary/10">
-              {r.photos[0]?.url ? (
-                <img src={r.photos[0].url} className="h-full w-full object-cover" />
-              ) : (
-                <span className="flex h-full items-center justify-center text-lg">📌</span>
-              )}
-            </div>
-            <div className="flex-1">
-              <p className="text-text">{r.name}</p>
-              {r.status === "WANT_TO_TRY" && (
-                <span className="text-xs text-neutral">Quero experimentar</span>
-              )}
-            </div>
-          </Link>
-        ))}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {collection.recommendations.map(({ recommendation: r }) => (
+            <RecommendationCard
+              key={r.id}
+              recommendation={r}
+              href={`/recomendacoes/${r.id}?fromCollectionName=${encodeURIComponent(collection.name)}`}
+            />
+          ))}
+        </div>
       </div>
 
       {showAdd && (
@@ -164,7 +159,9 @@ export default function ColecaoDetailPage() {
                       disabled={addRecommendation.isPending}
                       className="w-full text-left px-3 py-2 rounded-xl hover:bg-surface text-sm text-text disabled:opacity-50"
                     >
-                      {r.name}
+                      {addRecommendation.isPending && addRecommendation.variables === r.id ? (
+                        <span className="inline-flex items-center gap-2"><Spinner /> Adicionando...</span>
+                      ) : r.name}
                     </button>
                   </li>
                 ))}
@@ -195,7 +192,7 @@ export default function ColecaoDetailPage() {
                 onClick={handleDelete}
                 disabled={deleteCollection.isPending}
               >
-                Excluir
+                {deleteCollection.isPending ? <span className="inline-flex items-center gap-2"><Spinner /> Excluindo...</span> : "Excluir"}
               </button>
             </div>
           </div>

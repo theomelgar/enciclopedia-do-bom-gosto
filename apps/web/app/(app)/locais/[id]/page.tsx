@@ -11,17 +11,8 @@ import { ErrorState } from "@/components/ErrorState";
 import { useAddressSearch, type AddressSuggestion } from "@/hooks/use-address-search";
 import { useDebounce } from "@/hooks/use-debounce";
 import { PlaceMap } from "@/components/PlaceMap";
-
-const VERDICT_STYLE: Record<string, string> = {
-  RECOMMEND: "bg-success/15 text-success",
-  EMERGENCY_ONLY: "bg-primary/15 text-primary",
-  NOT_RECOMMEND: "bg-destructive/15 text-destructive",
-};
-const VERDICT_LABEL: Record<string, string> = {
-  NOT_RECOMMEND: "❌ Não recomendo",
-  EMERGENCY_ONLY: "⚠️ Só emergência",
-  RECOMMEND: "✅ Recomendo",
-};
+import { RecommendationCard } from "@/components/RecommendationCard";
+import { DetailSkeleton } from "@/components/Skeleton";
 
 export default function PlacePage() {
   const { id } = useParams<{ id: string }>();
@@ -85,6 +76,8 @@ export default function PlacePage() {
   
   const cover = place?.photos?.[0]?.url;
 
+  if (isLoading && !place) return <DetailSkeleton />;
+
   return (
     <main className="min-h-screen flex flex-col">
         {/* Hero só existe quando há foto real — sem cover, tudo cabe numa linha compacta */}
@@ -117,7 +110,6 @@ export default function PlacePage() {
           </div>
         </header>
 
-        {isLoading && <p className="text-neutral text-sm">Carregando...</p>}
         {error && <ErrorState onRetry={() => refetch()} />}
         {place && (
           <PlaceLocationSection
@@ -138,34 +130,15 @@ export default function PlacePage() {
             <p className="text-neutral text-sm">Nenhuma Recommendation vinculada ainda.</p>
           )}
 
-          {place?.recommendations.map(({ recommendation: rec, lastPrice }) => (
-            <button
-              key={rec.id}
-              onClick={() => router.push(`/recomendacoes/${rec.id}`)}
-              className="flex items-center gap-3 p-2 rounded-xl bg-surface text-left active:scale-[0.98] transition"
-            >
-              <div className="h-16 w-16 rounded-lg overflow-hidden bg-background flex items-center justify-center shrink-0">
-                {rec.photos?.[0]?.url ? (
-                  <img src={rec.photos[0].url} alt={rec.name} className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-xl">🍽️</span>
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-text text-sm font-medium truncate">{rec.name}</p>
-                {rec.status === "WANT_TO_TRY" ? (
-                  <span className="text-xs text-neutral">Quero experimentar</span>
-                ) : rec.verdict ? (
-                  <span className={`text-xs px-2 py-0.5 rounded-full ${VERDICT_STYLE[rec.verdict]}`}>
-                    {VERDICT_LABEL[rec.verdict]}
-                  </span>
-                ) : (
-                  <span className="text-xs text-neutral">Sem veredito</span>
-                )}
-              </div>
-              {lastPrice && <span className="text-sm text-neutral shrink-0">R$ {lastPrice}</span>}
-            </button>
-          ))}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            {place?.recommendations.map(({ recommendation: rec }) => (
+              <RecommendationCard
+                key={rec.id}
+                recommendation={rec}
+                onClick={() => router.push(`/recomendacoes/${rec.id}`)}
+              />
+            ))}
+          </div>
         </section>
 
         <div className="flex border-b border-black/5 -mx-4 px-4">

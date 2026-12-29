@@ -3,23 +3,16 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useRecommendations } from "@/hooks/use-recommendations";
-import { NearbySheet } from "@/components/NearbySheet";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { useCollections } from "@/hooks/use-collections";
 import { ErrorState } from "@/components/ErrorState";
-import { MapPin } from "lucide-react";
+import { RecommendationCard } from "@/components/RecommendationCard";
+import { RecommendationCardsSkeleton, Skeleton } from "@/components/Skeleton";
 import Link from "next/link";
-
-const VERDICT: Record<string, { icon: string; label: string; className: string }> = {
-  RECOMMEND: { icon: "✅", label: "Recomendo", className: "bg-success/15 text-success" },
-  EMERGENCY_ONLY: { icon: "⚠️", label: "Só em emergência", className: "bg-primary/10 text-primary-accent" },
-  NOT_RECOMMEND: { icon: "❌", label: "Não recomendo", className: "bg-destructive/15 text-destructive" },
-};
 
 export default function HomePage() {
   const router = useRouter();
   const [q, setQ] = useState("");
-  const [nearbyOpen, setNearbyOpen] = useState(false);
 
   const SORT_OPTIONS = [
     { value: "recent", label: "Recentes" },
@@ -57,6 +50,7 @@ export default function HomePage() {
       </header>
 
       {/* Sugerido do dia — peça de destaque, único item determinístico (INV-010) */}
+      {suggestionsLoading && <Skeleton className="h-40 w-full rounded-2xl" />}
       {!suggestionsLoading && suggestions && suggestions.length > 0 && (
         <section>
           <h2 className="font-display text-sm tracking-wide uppercase text-neutral mb-2">
@@ -82,7 +76,6 @@ export default function HomePage() {
                 <div className="absolute bottom-0 left-0 right-0 p-5 text-white">
                   {!photo && <span className="text-3xl block mb-1">{s.category?.icon ?? "✨"}</span>}
                   <p className="font-display text-xl">{s.name}</p>
-                  {s.category?.name && <p className="text-white/70 text-sm">{s.category.name}</p>}
                 </div>
                 {navigatingId === s.id && isPending && (
                   <span className="absolute inset-0 flex items-center justify-center bg-black/40">
@@ -100,7 +93,11 @@ export default function HomePage() {
           <h2 className="font-display text-sm tracking-wide uppercase text-neutral">Coleções</h2>
           <Link href="/colecoes" className="text-sm text-primary-accent">Ver todas →</Link>
         </div>
-        {collectionsLoading && <p className="text-neutral text-sm">Carregando...</p>}
+        {collectionsLoading && (
+          <div role="status" aria-label="Carregando coleções" className="flex gap-3 overflow-hidden">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-20 w-20 shrink-0 rounded-xl" />)}
+          </div>
+        )}
         <div className="flex gap-3 overflow-x-auto pb-1 -mx-4 px-4">
           {collections?.items.slice(0, 8).map((c) => (
             <Link
@@ -144,57 +141,22 @@ export default function HomePage() {
             ))}
           </select>
         </div>
-        {isLoading && <p className="text-neutral text-sm">Carregando...</p>}
+        {isLoading && <RecommendationCardsSkeleton />}
         {error && <ErrorState onRetry={() => refetch()} />}
-          <ul className="flex flex-col gap-2">
-          {data?.items.map((rec) => {
-            const v = rec.verdict ? VERDICT[rec.verdict] : null;
-            const pending = rec.status === "WANT_TO_TRY";
-            const photo = rec.photos[0]?.url;
-            const navigating = navigatingId === rec.id && isPending;
-            return (
-              <li key={rec.id}>
-                <button
-                  onClick={() => goTo(rec.id)}
-                  disabled={isPending}
-                  className="w-full text-left rounded-xl bg-surface px-3 py-3 flex items-center gap-3 shadow-sm relative overflow-hidden active:scale-[0.98] transition-transform disabled:opacity-70"
-                >
-                  <div className="h-16 w-16 rounded-lg overflow-hidden shrink-0 bg-primary/10 flex items-center justify-center ring-1 ring-black/5">
-                    {photo ? (
-                      <img src={photo} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <span className="text-xl">🍽️</span>
-                    )}
-                  </div>
-                  <div className="flex flex-col flex-1 min-w-0">
-                    <span className="text-text truncate">{rec.name}</span>
-                    {pending && <span className="text-xs text-neutral">Quero experimentar</span>}
-                  </div>
-                  {v && (
-                    <span className={`text-xs px-2 py-1 rounded-full font-medium shrink-0 ${v.className}`}>
-                      {v.icon} {v.label}
-                    </span>
-                  )}
-                  {navigating && (
-                    <span className="absolute inset-0 flex items-center justify-center bg-surface/80">
-                      <span className="h-5 w-5 rounded-full border-2 border-primary/30 border-t-primary animate-spin" />
-                    </span>
-                  )}
-                </button>
-              </li>
-            );
-          })}
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          {data?.items.map((rec) => (
+            <li key={rec.id}>
+              <RecommendationCard
+                recommendation={rec}
+                onClick={() => goTo(rec.id)}
+                disabled={isPending}
+                navigating={navigatingId === rec.id && isPending}
+              />
+            </li>
+          ))}
         </ul>
       </section>
 
-      <button
-        aria-label="Perto de mim"
-        onClick={() => setNearbyOpen(true)}
-        className="fixed right-4 z-20 rounded-full bg-surface shadow-md h-12 w-12 bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-6 flex items-center justify-center"
-       >
-        <MapPin size={20} className="text-primary" />
-      </button>
-      {nearbyOpen && <NearbySheet onClose={() => setNearbyOpen(false)} />}
     </main>
   );
 }

@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Plus } from "lucide-react";
+import { MapPin, Plus } from "lucide-react";
 import { NAV_ITEMS, type NavItem } from "./nav-items";
 
-export function BottomBar({ onAddClick }: { onAddClick: () => void }) {
+export function BottomBar({ onAddClick, onNearbyClick }: { onAddClick: () => void; onNearbyClick: () => void }) {
   const pathname = usePathname();
   const left = NAV_ITEMS.slice(0, 2);
   const right = NAV_ITEMS.slice(2);
@@ -28,9 +28,17 @@ export function BottomBar({ onAddClick }: { onAddClick: () => void }) {
         <Plus size={26} strokeWidth={2.5} />
       </button>
 
-      {right.map((item) => (
-        <TabLink key={item.key} item={item} active={item.match(pathname)} />
-      ))}
+      <TabLink item={right[0]} active={right[0].match(pathname)} />
+      <button
+        type="button"
+        aria-label="Perto de mim"
+        onClick={onNearbyClick}
+        className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] text-neutral active:scale-[0.97] transition-transform"
+      >
+        <MapPin size={22} strokeWidth={1.75} />
+        <span>Perto</span>
+      </button>
+      <TabLink item={right[1]} active={right[1].match(pathname)} />
     </nav>
   );
 }
@@ -38,7 +46,7 @@ export function BottomBar({ onAddClick }: { onAddClick: () => void }) {
 function TabLink({ item, active }: { item: NavItem; active: boolean }) {
   const Icon = item.icon;
   return (
-    <Link href={item.href} className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px]">
+    <Link href={item.href} className="flex flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[11px] active:scale-[0.97] transition-transform">
       <Icon size={22} strokeWidth={active ? 2.25 : 1.75} className={active ? "text-primary-accent" : "text-neutral"} />
       <span className={active ? "font-medium text-primary-accent" : "text-neutral"}>{item.label}</span>
     </Link>
