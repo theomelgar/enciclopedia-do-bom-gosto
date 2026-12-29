@@ -21,16 +21,24 @@ import { useRecommendationCategories } from "@/hooks/use-categories";
 import { Search, Tag, Hash, MapPin, Globe2 } from "lucide-react";
 import { ImportCodeModal } from "@/components/ImportCodeModal";
 import { Dialog, DialogCloseButton } from "@/components/Dialog";
+import { useQueryClient } from "@tanstack/react-query";
+import { apiClient } from "@/lib/api-client";
 
 type Step = "search" | "create" | "keywords" | "source" | "place" | "link" | "done";
 
 interface QuickAddSheetProps {
   onClose: () => void;
+  // Estados vazios úteis (Theo, 2026-12-29 às 19:45): busca sem resultado
+  // abre já com o termo buscado; coleção vazia abre já vinculada, e a
+  // recomendação criada entra na coleção.
+  initialName?: string;
+  collectionId?: string;
 }
 
-export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
+export function QuickAddSheet({ onClose, initialName, collectionId }: QuickAddSheetProps) {
+  const queryClient = useQueryClient();
   const [step, setStep] = useState<Step>("search");
-  const [name, setName] = useState("");
+  const [name, setName] = useState(initialName ?? "");
   const [categoryName, setCategoryName] = useState("");
   const [keywordInput, setKeywordInput] = useState("");
   const [keywords, setKeywords] = useState<string[]>([]);
@@ -69,6 +77,18 @@ export function QuickAddSheet({ onClose }: QuickAddSheetProps) {
     });
     setRecommendationId(rec.id);
     setRecommendationName(rec.name);
+    if (collectionId) {
+      // Nasceu de uma coleção vazia: entra nela na hora. Se o vínculo
+      // falhar, a recomendação existe do mesmo jeito e pode ser
+      // adicionada depois pelo tile da coleção.
+      try {
+        await apiClient.post(`/collections/${collectionId}/recommendations/${rec.id}`, {});
+        queryClient.invalidateQueries({ queryKey: ["collections", collectionId] });
+        queryClient.invalidateQueries({ queryKey: ["collections"] });
+      } catch {
+        // sem travar o cadastro por causa do vínculo
+      }
+    }
     setStep("source");
   }
 
