@@ -7,8 +7,11 @@ import { NAV_ITEMS, type NavItem } from "./nav-items";
 
 export function BottomBar({ onAddClick, onNearbyClick }: { onAddClick: () => void; onNearbyClick: () => void }) {
   const pathname = usePathname();
-  const left = NAV_ITEMS.slice(0, 2);
-  const right = NAV_ITEMS.slice(2);
+  // Máximo de 5 alvos (UX_GUIDELINES §Navegação, Hick's Law): Início, Buscar,
+  // "+" central, Coleções e Perto. O Perfil saiu da barra mobile em
+  // 2026-12-29 (decisão de Theo) e vive no avatar do topo (AppShell).
+  const left = NAV_ITEMS.filter((i) => i.key === "home" || i.key === "busca");
+  const colecoes = NAV_ITEMS.find((i) => i.key === "colecoes")!;
 
   return (
     <nav
@@ -28,7 +31,7 @@ export function BottomBar({ onAddClick, onNearbyClick }: { onAddClick: () => voi
         <Plus size={26} strokeWidth={2.5} />
       </button>
 
-      <TabLink item={right[0]} active={right[0].match(pathname)} />
+      <TabLink item={colecoes} active={colecoes.match(pathname)} />
       <button
         type="button"
         aria-label="Perto de mim"
@@ -38,7 +41,6 @@ export function BottomBar({ onAddClick, onNearbyClick }: { onAddClick: () => voi
         <MapPin size={22} strokeWidth={1.75} />
         <span>Perto</span>
       </button>
-      <TabLink item={right[1]} active={right[1].match(pathname)} />
     </nav>
   );
 }

@@ -105,7 +105,7 @@ export default function PlacePage() {
             </button>
           )}
           <span className="h-10 w-10 rounded-lg bg-surface flex items-center justify-center text-xl shrink-0">
-            {place?.category?.icon ?? "📍"}
+            {place?.category?.icon ?? "✨"}
           </span>
           <div className="min-w-0 flex-1">
             <h1 className="font-display text-xl text-text truncate">{place?.name ?? "Local"}</h1>
@@ -113,7 +113,12 @@ export default function PlacePage() {
           </div>
         </header>
 
-        {error && <ErrorState onRetry={() => refetch()} />}
+        {error && (
+          <ErrorState
+            message="Não deu pra carregar este local. Confira sua conexão e tente de novo."
+            onRetry={() => refetch()}
+          />
+        )}
         {place && (
           <PlaceLocationSection
             address={place.address}

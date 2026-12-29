@@ -12,7 +12,7 @@ export function Sidebar({ onAddClick, onNearbyClick }: { onAddClick: () => void;
 
   return (
     <aside className="hidden md:flex md:flex-col w-60 shrink-0 h-screen sticky top-0 border-r border-black/5 bg-background px-4 py-6">
-      <Link href="/home" className="font-display text-lg leading-tight text-primary mb-6 px-2">
+      <Link href="/home" className="font-display text-lg leading-tight text-primary-accent mb-6 px-2">
         Enciclopédia
         <br />
         do Bom Gosto

@@ -8,7 +8,7 @@ interface ErrorStateProps {
 
 // Heurística 9 (UX_GUIDELINES.md): todo erro precisa de causa em linguagem simples
 // + uma ação concreta de recuperação — nunca tela morta.
-export function ErrorState({ message = "Não deu pra carregar agora.", onRetry }: ErrorStateProps) {
+export function ErrorState({ message = "Algo não carregou. Confira sua conexão e tente de novo.", onRetry }: ErrorStateProps) {
   return (
     <div className="flex flex-col items-center gap-2 rounded-xl bg-surface px-4 py-6 text-center">
       <AlertCircle size={22} className="text-destructive" />

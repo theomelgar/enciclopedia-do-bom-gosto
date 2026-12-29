@@ -29,7 +29,7 @@ useEffect(() => {
 
   return (
     <main className="min-h-screen flex flex-col items-center justify-center p-6 gap-4 bg-background">
-      <h1 className="font-display text-xl text-primary">Definir nova senha</h1>
+      <h1 className="font-display text-xl text-primary-accent">Definir nova senha</h1>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3 w-full max-w-sm">
         <input
           type="password"

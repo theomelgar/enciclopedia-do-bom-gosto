@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { PlaceMap } from "@/components/PlaceMap";
+import { MapPin } from "lucide-react";
 
 interface PlaceLocationSectionProps {
   address?: string | null;
@@ -64,8 +65,11 @@ export function PlaceLocationSection({
           onClick={() => setExpanded((v) => !v)}
           className="absolute top-3 left-3 z-10 max-w-[calc(100%-90px)] rounded-2xl bg-background/95 px-3 py-1.5 text-left text-sm text-text shadow-sm"
         >
-          <span className={expanded ? "block whitespace-normal" : "block truncate"}>
-            📍 {expanded ? fullAddress : shortAddress}
+          <span className={`flex items-start gap-1.5 ${expanded ? "whitespace-normal" : ""}`}>
+            <MapPin size={14} strokeWidth={1.75} className="mt-0.5 shrink-0 text-neutral" />
+            <span className={expanded ? "block whitespace-normal" : "block truncate"}>
+              {expanded ? fullAddress : shortAddress}
+            </span>
           </span>
         </button>
       )}

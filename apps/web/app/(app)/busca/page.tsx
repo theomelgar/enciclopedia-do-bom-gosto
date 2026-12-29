@@ -76,7 +76,12 @@ function BuscaContent() {
           trocar o filtro, os resultados anteriores ficam (levemente
           esmaecidos) até os novos chegarem. */}
       {isLoading && !data && <RecommendationCardsSkeleton />}
-      {error && !data && <ErrorState onRetry={() => refetch()} />}
+      {error && !data && (
+        <ErrorState
+          message="A busca não respondeu agora. Confira sua conexão e tente de novo."
+          onRetry={() => refetch()}
+        />
+      )}
         {!isFetching && data?.items.length === 0 && (
         <p className="text-neutral text-sm">Nada encontrado.</p>
       )}
