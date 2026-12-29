@@ -117,19 +117,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               botão chamativo (medida que Theo pediu: não muito destaque,
               só entender que é clicável). Alvo de 44px, foco visível
               global, aria-current na Home. */}
-          {/* Theo em 2026-12-29 às 20:40, após o PR #9: NavBar melhorou,
-              mas "o ícone está bem ruim ainda. Do texto." O título com
-              sublinhado fino lia como link solto, não como marca.
-              Agora: sem sublinhado, um passo maior e semibold, cor de
-              texto — marca calma, ainda clicável (alvo 44px, foco
-              visível, active discreto), sem ícone nem pílula. */}
+          {/* Theo em 2026-12-29 às 20:53: "deixa embaixo como está e
+              só muda em cima mesmo" e "Coloca um desenho de um splash
+              atrás." Marca tipográfica à esquerda: "Enciclopédia do"
+              pequeno em caixa alta espaçada, "Bom Gosto." grande em
+              serifada (Fraunces, font-display) com ponto bordô
+              (text-primary-accent, token de texto sobre fundo nu).
+              Splash decorativo atrás da marca: SVG aria-hidden,
+              pointer-events-none, opacidade baixa para não prejudicar
+              leitura nem contraste. Sem pílula nem ícone solto;
+              clicável para Home, alvo ≥44px, foco visível global. */}
           <Link
             href="/home"
             aria-label="Enciclopédia do Bom Gosto — início"
             aria-current={pathname === "/home" ? "page" : undefined}
-            className="flex min-h-11 min-w-0 items-center font-display text-base font-semibold leading-tight tracking-tight text-text active:opacity-70"
+            className="relative flex min-h-11 min-w-0 items-center py-1 pr-2 active:opacity-70"
           >
-            Enciclopédia do Bom Gosto
+            <svg
+              aria-hidden="true"
+              focusable="false"
+              viewBox="0 0 120 64"
+              className="pointer-events-none absolute -left-3 top-1/2 h-14 w-28 -translate-y-1/2 text-primary-accent opacity-[0.14]"
+              fill="currentColor"
+            >
+              <path d="M18 34c-8-2-12-9-9-15 2-5 8-6 12-3-1-6 3-11 9-11 5 0 8 4 9 8 4-4 11-5 15-1 3 3 3 8 1 11 6-2 13 1 14 7 1 5-3 9-8 10 4 3 5 9 2 13-3 5-10 5-14 2-1 5-6 8-11 7-5-1-8-5-8-9-5 3-12 2-15-2-3-5 0-10 3-13-5 0-9-2-10-6z" />
+              <circle cx="104" cy="14" r="3" />
+              <circle cx="12" cy="52" r="2.5" />
+              <circle cx="96" cy="54" r="2" />
+            </svg>
+            <span className="relative leading-none">
+              <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-neutral">
+                Enciclopédia do
+              </span>
+              <span className="mt-0.5 block font-display text-2xl font-bold leading-none tracking-tight text-text">
+                Bom Gosto<span className="text-primary-accent">.</span>
+              </span>
+            </span>
           </Link>
           <ProfileAvatarLink />
         </header>
