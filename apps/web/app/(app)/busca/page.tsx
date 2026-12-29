@@ -6,6 +6,8 @@ import { MapPin, Clock, Star, StarOff, Users, User } from "lucide-react";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useInfiniteRecommendations, SEARCH_PAGE_SIZE } from "@/hooks/use-recommendations";
 import { ErrorState } from "@/components/ErrorState";
+import { EmptyState } from "@/components/EmptyState";
+import { openQuickAdd } from "@/lib/quick-add";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { RecommendationCardsSkeleton, RowsSkeleton, Skeleton } from "@/components/Skeleton";
 import { useInfinitePlaces, type PlaceListItem } from "@/hooks/use-places";
@@ -177,9 +179,15 @@ function BuscaContent() {
           Agora: modos como controle segmentado de largura total (nível
           principal), e ordenação e categoria como grupos rotulados,
           agrupados com respiro menor entre si do que para os resultados.
-          O grupo de categorias só existe quando há categorias (ou um
-          filtro vindo da URL para limpar): sem categorias, sem fileira
-          órfã; carregando, sem skeleton e sem "Todas" sozinho. */}
+          O grupo de categorias só existe quando há categorias: sem
+          categorias, sem fileira órfã; carregando, sem skeleton.
+          E não existe chip "Todas" (correção de Theo em 2026-12-29 às
+          19:44: "Não, não, não, não, não, não. O chip todas não deve
+          existir." — "Já tem o botão tudo." "Um é filtro, outro é
+          ordenação." "Não precisa escrever o todas."): o modo Tudo já
+          cobre o sentido de tudo, categoria é filtro, ordenação é outra
+          coisa; sem categoria selecionada já significa tudo, e tocar de
+          novo na categoria ativa limpa o filtro. */}
       <section aria-label="Filtros e ordenação da busca" className="flex flex-col gap-3">
         <div className="flex gap-2" role="group" aria-label="Tipo de resultado">
           {([
@@ -247,11 +255,12 @@ function BuscaContent() {
             </div>
           </div>
         )}
-        {/* Categoria: "Todas" é o primeiro chip do grupo, nunca uma
-            fileira sozinha (defeito de 2026-12-29 às 19:34). Sem
-            skeleton em controle fixo (feedback das 19:18); as categorias
-            são dados e o grupo inteiro só entra quando elas existem. */}
-        {showRecommendations && ((categories?.length ?? 0) > 0 || categoryId) && (
+        {/* Categoria é filtro, sem chip "Todas" (Theo, 2026-12-29 às
+            19:44–19:45): nenhuma selecionada já é tudo; tocar de novo
+            na ativa limpa o filtro. Sem skeleton em controle fixo
+            (feedback das 19:18); as categorias são dados e o grupo
+            inteiro só entra quando elas existem. */}
+        {showRecommendations && (categories?.length ?? 0) > 0 && (
           <div className="flex flex-col gap-1.5">
             <span id="busca-categoria-label" className="text-sm text-neutral">
               Categoria
@@ -262,18 +271,6 @@ function BuscaContent() {
               aria-labelledby="busca-categoria-label"
               aria-busy={categoriesLoading}
             >
-              <button
-                type="button"
-                aria-pressed={categoryId === undefined}
-                onClick={() => setCategoryId(undefined)}
-                className={`flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm active:scale-[0.98] ${
-                  categoryId === undefined
-                    ? "bg-primary font-semibold text-white border-primary"
-                    : "bg-surface text-text border-neutral/75"
-                }`}
-              >
-                Todas
-              </button>
               {(categories ?? []).map((c) => {
                 const active = categoryId === c.id;
                 return (
@@ -281,6 +278,11 @@ function BuscaContent() {
                     key={c.id}
                     type="button"
                     aria-pressed={active}
+                    aria-label={
+                      active
+                        ? `Categoria ${c.name}, selecionada. Toque para limpar o filtro`
+                        : `Filtrar pela categoria ${c.name}`
+                    }
                     onClick={() => setCategoryId(active ? undefined : c.id)}
                     className={`flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm active:scale-[0.98] ${
                       active
@@ -312,7 +314,21 @@ function BuscaContent() {
             />
           )}
           {!isFetching && recItems.length === 0 && (
-            <p className="text-neutral text-sm">Nenhuma recomendação encontrada.</p>
+            // Estado vazio útil (Theo, 2026-12-29 às 19:45): sem
+            // resultado, sugere criar o item na hora, já com o termo
+            // buscado — nada de tela morta. Com filtro de categoria,
+            // limpar o filtro também é caminho (tocar de novo na ativa).
+            <EmptyState
+              message={
+                q.trim()
+                  ? `Nada encontrado para "${q.trim()}". Quer registrar agora?`
+                  : "Nenhuma recomendação por aqui ainda. Quer registrar a primeira?"
+              }
+              actionLabel={q.trim() ? `Criar "${q.trim()}"` : "Criar recomendação"}
+              onAction={() => openQuickAdd({ initialName: q.trim() || undefined })}
+              secondaryLabel={categoryId ? "Limpar filtro de categoria" : undefined}
+              onSecondary={categoryId ? () => setCategoryId(undefined) : undefined}
+            />
           )}
           <ul
             aria-busy={isFetching}
@@ -349,7 +365,15 @@ function BuscaContent() {
             />
           )}
           {!placesQuery.isFetching && placesQuery.data && places.length === 0 && (
-            <p className="text-neutral text-sm">Nenhum local encontrado.</p>
+            <EmptyState
+              message={
+                q.trim()
+                  ? `Nenhum local encontrado para "${q.trim()}". Locais nascem junto de uma recomendação.`
+                  : "Nenhum local cadastrado ainda. Locais nascem junto de uma recomendação."
+              }
+              actionLabel="Criar recomendação"
+              onAction={() => openQuickAdd({ initialName: q.trim() || undefined })}
+            />
           )}
           <div aria-busy={placesQuery.isFetching} className="flex flex-col gap-4">
             {placeGroups.map((group) => (
