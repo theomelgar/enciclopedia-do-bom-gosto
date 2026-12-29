@@ -1,6 +1,7 @@
 "use client";
 import { useParams, useRouter } from "next/navigation";
 import { PlaceLocationSection } from "@/components/PlaceLocationSection";
+import { AvatarPhoto } from "@/components/AvatarPhoto";
 import { useEffect, useState } from "react";
 import { DAY_LABEL, usePlace, useUpdatePlace } from "@/hooks/use-place";
 import { DAYS_OF_WEEK, UpdatePlaceInput } from "@ebg/shared-types";
@@ -469,25 +470,17 @@ export default function PlacePage() {
               <ul aria-label={`Experiências em ${place.name}`} className="flex flex-col gap-2">
             {place.experiences.map((exp) => (
              <li key={exp.id}>
-             <button
-                type="button"
-                aria-label={`Experiência de ${exp.author.name} em ${exp.recommendation.name}, nota ${exp.rating} de 5`}
-                onClick={() => router.push(`/recomendacoes/${exp.recommendation.id}`)}
-                className="min-h-11 w-full rounded-xl border border-neutral/20 bg-surface px-4 py-3 text-left transition-colors hover:bg-surface/80"
-              >
-                <div className="flex gap-3">
-                  {/* Avatar */}
-                  <span className="h-10 w-10 rounded-full overflow-hidden bg-background ring-1 ring-neutral/20 flex items-center justify-center shrink-0">
-                    {exp.author.avatarUrl ? (
-                      <img
-                        src={exp.author.avatarUrl}
-                        alt=""
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <User size={18} aria-hidden="true" className="text-neutral" />
-                    )}
-                  </span>
+              {/* Avatar é botão próprio (amplia a foto, pedido de Theo em
+                  2026-12-29 às 19:19); o restante do card continua levando
+                  à recomendação. Sem botão dentro de botão. */}
+              <div className="flex gap-3 rounded-xl border border-neutral/20 bg-surface px-4 py-3">
+                  <AvatarPhoto url={exp.author.avatarUrl} name={exp.author.name} />
+                  <button
+                    type="button"
+                    aria-label={`Experiência de ${exp.author.name} em ${exp.recommendation.name}, nota ${exp.rating} de 5`}
+                    onClick={() => router.push(`/recomendacoes/${exp.recommendation.id}`)}
+                    className="min-h-11 min-w-0 flex-1 text-left transition-colors hover:bg-surface/80"
+                  >
                   
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 min-w-0">
@@ -517,8 +510,8 @@ export default function PlacePage() {
                       </p>
                     )}
                   </div>
-                </div>
-              </button>
+                  </button>
+              </div>
              </li>
             ))}
               </ul>

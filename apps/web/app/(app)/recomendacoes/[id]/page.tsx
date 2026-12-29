@@ -14,6 +14,7 @@ import { usePlaceDedup, useCreatePlace, useLinkPlace, useUnlinkPlace } from "@/h
 import { useAddPriceEntry } from "@/hooks/use-price-entries";
 import { useDebounce } from "@/hooks/use-debounce";
 import { Lightbox } from "@/components/Lightbox";
+import { AvatarPhoto } from "@/components/AvatarPhoto";
 import type { Verdict } from "@ebg/shared-types";
 import { Navigation, X as XIcon, Check, Trash2, Link as LinkIcon, Pencil, Share2, MoveLeft, User, Star  } from "lucide-react";
 import { ErrorState } from "@/components/ErrorState";
@@ -858,17 +859,7 @@ function RecommendationDetailContent() {
                   ) : (
                     <>
                     <div className="flex gap-3">
-                        <span className="h-10 w-10 rounded-full overflow-hidden bg-background ring-1 ring-neutral/20 flex items-center justify-center shrink-0">
-                          {exp.author.avatarUrl ? (
-                            <img
-                              src={exp.author.avatarUrl}
-                              alt=""
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <User size={18} aria-hidden="true" className="text-neutral" />
-                          )}
-                        </span>
+                        <AvatarPhoto url={exp.author.avatarUrl} name={exp.author.name} />
                         
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-3">
