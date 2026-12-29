@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { MapPin, Clock, Star, StarOff, Users, User } from "lucide-react";
+import { MapPin, Clock, Star, StarOff, Users, User, Tag } from "lucide-react";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useInfiniteRecommendations, SEARCH_PAGE_SIZE } from "@/hooks/use-recommendations";
 import { ErrorState } from "@/components/ErrorState";
@@ -290,7 +290,7 @@ function BuscaContent() {
                         : "bg-surface text-text border-neutral/75"
                     }`}
                   >
-                    {c.icon ? <span aria-hidden="true">{c.icon} </span> : null}{c.name}
+                    <Tag aria-hidden="true" size={14} /> {c.name}
                   </button>
                 );
               })}

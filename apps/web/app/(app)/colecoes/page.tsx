@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useCollections } from "@/hooks/use-collections";
 import { useCreateCollection } from "@/hooks/use-create-collection";
 import { ErrorState } from "@/components/ErrorState";
-import { Plus } from "lucide-react";
+import { Plus, Folder } from "lucide-react";
 import { CollectionCardsSkeleton, Spinner } from "@/components/Skeleton";
 import { Dialog } from "@/components/Dialog";
 
@@ -51,8 +51,8 @@ export default function ColecoesPage() {
             {c.coverUrl ? (
               <img src={c.coverUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
-              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-3xl">
-                {c.icon ?? "📁"}
+              <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-white/85">
+                <Folder size={40} strokeWidth={1.25} />
               </span>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />

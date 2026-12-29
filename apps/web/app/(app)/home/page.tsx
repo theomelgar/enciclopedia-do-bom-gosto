@@ -9,6 +9,7 @@ import { ErrorState } from "@/components/ErrorState";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { RecommendationCardsSkeleton, Skeleton } from "@/components/Skeleton";
 import Link from "next/link";
+import { Folder, ImageIcon } from "lucide-react";
 
 export default function HomePage() {
   const router = useRouter();
@@ -76,7 +77,7 @@ export default function HomePage() {
                   <div className="absolute inset-0 bg-primary" />
                 )}
                 <div className="absolute bottom-0 left-0 right-0 p-5 text-white">
-                  {!photo && <span aria-hidden="true" className="text-3xl block mb-1">{s.category?.icon ?? "✨"}</span>}
+                  {!photo && <ImageIcon aria-hidden="true" size={32} strokeWidth={1.25} className="mb-1 block text-white/85" />}
                   <p className="font-display text-xl">{s.name}</p>
                 </div>
                 {navigatingId === s.id && isPending && (
@@ -112,8 +113,8 @@ export default function HomePage() {
               {c.coverUrl ? (
                 <img src={c.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
               ) : (
-                <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-2xl">
-                  {c.icon ?? "📁"}
+                <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-white/85">
+                  <Folder size={28} strokeWidth={1.25} />
                 </span>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
