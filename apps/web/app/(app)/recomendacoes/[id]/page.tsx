@@ -148,7 +148,7 @@ function RecommendationDetailContent() {
   // Loading granular: vindo de um card, a identidade já foi lida — mostra
   // nome/veredito/nota/foto de imediato e skeleton só no restante. Sem
   // nada em cache (link direto), mantém o skeleton de tela inteira.
-  if (isLoading && rec && isPlaceholderData) {
+  if (rec && isPlaceholderData) {
     const cover = rec.photos[0]?.url;
     return (
       <main aria-busy="true" className="min-h-screen flex flex-col pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-8">
