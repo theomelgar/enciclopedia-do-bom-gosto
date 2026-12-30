@@ -104,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header
           ref={headerRef}
           onFocus={() => setTopHidden(false)}
-          className={`md:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-neutral/30 bg-surface/95 px-5 py-2 backdrop-blur transition-transform duration-200 ${
+          className={`md:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-neutral/30 bg-[linear-gradient(120deg,rgb(var(--background))_0%,rgb(var(--surface))_45%,rgb(var(--primary-accent)/0.38)_100%)] px-5 py-2 backdrop-blur transition-transform duration-200 ${
             topHidden ? "-translate-y-full" : "translate-y-0"
           }`}
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 10px)" }}
@@ -118,39 +118,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               só entender que é clicável). Alvo de 44px, foco visível
               global, aria-current na Home. */}
           {/* Theo em 2026-12-29 às 20:53: "deixa embaixo como está e
-              só muda em cima mesmo" e "Coloca um desenho de um splash
-              atrás." Marca tipográfica à esquerda: "Enciclopédia do"
-              pequeno em caixa alta espaçada, "Bom Gosto." grande em
-              serifada (Fraunces, font-display) com ponto bordô
-              (text-primary-accent, token de texto sobre fundo nu).
-              Splash decorativo atrás da marca: SVG aria-hidden,
-              pointer-events-none, opacidade baixa para não prejudicar
-              leitura nem contraste. Sem pílula nem ícone solto;
-              clicável para Home, alvo ≥44px, foco visível global. */}
+              só muda em cima mesmo". Às 20:59, veredito final após
+              simulados: sem splash (no claro ele prejudicava a
+              legibilidade), só degradê um pouco mais forte na faixa
+              do topo, do fundo da página ao bordô via tokens, nos
+              dois temas. Marca tipográfica à esquerda:
+              "Enciclopédia do" pequeno em caixa alta espaçada,
+              "Bom Gosto." grande em serifada (Fraunces, font-display)
+              com os três Os e o ponto na mesma cor
+              (text-primary-accent: bordô no claro, rosa bordô no
+              escuro). Sem pílula nem ícone solto; clicável para
+              Home, alvo ≥44px, foco visível global. */}
           <Link
             href="/home"
             aria-label="Enciclopédia do Bom Gosto — início"
             aria-current={pathname === "/home" ? "page" : undefined}
-            className="relative flex min-h-11 min-w-0 items-center py-1 pr-2 active:opacity-70"
+            className="flex min-h-11 min-w-0 items-center py-1 pr-2 active:opacity-70"
           >
-            <svg
-              aria-hidden="true"
-              focusable="false"
-              viewBox="0 0 120 64"
-              className="pointer-events-none absolute -left-3 top-1/2 h-14 w-28 -translate-y-1/2 text-primary-accent opacity-[0.14]"
-              fill="currentColor"
-            >
-              <path d="M18 34c-8-2-12-9-9-15 2-5 8-6 12-3-1-6 3-11 9-11 5 0 8 4 9 8 4-4 11-5 15-1 3 3 3 8 1 11 6-2 13 1 14 7 1 5-3 9-8 10 4 3 5 9 2 13-3 5-10 5-14 2-1 5-6 8-11 7-5-1-8-5-8-9-5 3-12 2-15-2-3-5 0-10 3-13-5 0-9-2-10-6z" />
-              <circle cx="104" cy="14" r="3" />
-              <circle cx="12" cy="52" r="2.5" />
-              <circle cx="96" cy="54" r="2" />
-            </svg>
-            <span className="relative leading-none">
+            <span className="leading-none">
               <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-neutral">
                 Enciclopédia do
               </span>
               <span className="mt-0.5 block font-display text-2xl font-bold leading-none tracking-tight text-text">
-                Bom Gosto<span className="text-primary-accent">.</span>
+                B<span className="text-primary-accent">o</span>m G<span className="text-primary-accent">o</span>st<span className="text-primary-accent">o</span><span className="text-primary-accent">.</span>
               </span>
             </span>
           </Link>
