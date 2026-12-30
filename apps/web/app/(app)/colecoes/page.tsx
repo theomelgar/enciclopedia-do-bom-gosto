@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useCollections } from "@/hooks/use-collections";
 import { useCreateCollection } from "@/hooks/use-create-collection";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
 import { Plus, Folder } from "lucide-react";
 import { CollectionCardsSkeleton, Spinner } from "@/components/Skeleton";
 import { Dialog } from "@/components/Dialog";
@@ -39,7 +39,8 @@ export default function ColecoesPage() {
        </header>
 
        {isLoading && <CollectionCardsSkeleton />}
-       {error && <div className="p-4"><ErrorState message="Não deu pra carregar suas coleções. Confira sua conexão e tente de novo." onRetry={() => refetch()} /></div>}
+       {error && !data && <div className="p-4"><ErrorState message="Não deu pra carregar suas coleções. Confira sua conexão e tente de novo." onRetry={() => refetch()} /></div>}
+       {error && data && <div className="px-4 pt-4"><StaleDataNotice onRetry={() => refetch()} /></div>}
 
       <ul aria-label="Suas coleções" className="grid grid-cols-2 gap-3 p-4">
         {data?.items.map((c) => (

@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { MapPin, Clock, Star, StarOff, Users, User, Tag } from "lucide-react";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useInfiniteRecommendations, SEARCH_PAGE_SIZE } from "@/hooks/use-recommendations";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
 import { EmptyState } from "@/components/EmptyState";
 import { openQuickAdd } from "@/lib/quick-add";
 import { RecommendationCard } from "@/components/RecommendationCard";
@@ -313,6 +313,7 @@ function BuscaContent() {
               onRetry={() => refetch()}
             />
           )}
+          {error && data && <StaleDataNotice onRetry={() => refetch()} />}
           {!isFetching && recItems.length === 0 && (
             // Estado vazio útil (Theo, 2026-12-29 às 19:45): sem
             // resultado, sugere criar o item na hora, já com o termo
@@ -363,6 +364,9 @@ function BuscaContent() {
               message="Não deu para carregar os locais agora. Confira sua conexão e tente de novo."
               onRetry={() => placesQuery.refetch()}
             />
+          )}
+          {placesQuery.error && placesQuery.data && (
+            <StaleDataNotice onRetry={() => placesQuery.refetch()} />
           )}
           {!placesQuery.isFetching && placesQuery.data && places.length === 0 && (
             <EmptyState

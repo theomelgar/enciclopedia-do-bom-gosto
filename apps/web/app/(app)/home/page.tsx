@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRecommendations } from "@/hooks/use-recommendations";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { useCollections } from "@/hooks/use-collections";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { RecommendationCardsSkeleton, Skeleton } from "@/components/Skeleton";
 import Link from "next/link";
@@ -285,6 +285,7 @@ export default function HomePage() {
             onRetry={() => refetch()}
           />
         )}
+        {error && data && <StaleDataNotice onRetry={() => refetch()} />}
         {!isLoading && data && data.items.length === 0 && (
           <EmptyState
             message={

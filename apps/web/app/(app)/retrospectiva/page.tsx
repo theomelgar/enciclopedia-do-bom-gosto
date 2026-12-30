@@ -13,7 +13,7 @@ import { AvatarPhoto } from "@/components/AvatarPhoto";
 import { ImageIcon } from "lucide-react";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { EmptyState } from "@/components/EmptyState";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
 import { RecommendationCardsSkeleton, Skeleton } from "@/components/Skeleton";
 import { openQuickAdd } from "@/lib/quick-add";
 
@@ -263,6 +263,9 @@ export default function RetrospectivaPage() {
           message="Não deu pra carregar a retrospectiva agora. Confira sua conexão e tente de novo."
           onRetry={() => refetch()}
         />
+      )}
+      {error && data && (
+        <div className="px-4"><StaleDataNotice onRetry={() => refetch()} /></div>
       )}
 
       {data && data.totals.experiences === 0 && (

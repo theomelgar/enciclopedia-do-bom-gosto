@@ -8,7 +8,7 @@ import { DAYS_OF_WEEK, UpdatePlaceInput } from "@ebg/shared-types";
 import { CategoryAutocomplete } from "@/components/CategoryAutocomplete";
 import { usePlaceCategories } from "@/hooks/use-categories";
 import { MapPin, Pencil, MessageCircle, Phone, Globe, Instagram as InstagramIcon, User, Star } from "lucide-react";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
 import { useAddressSearch, type AddressSuggestion } from "@/hooks/use-address-search";
 import { useDebounce } from "@/hooks/use-debounce";
 import { PlaceMap } from "@/components/PlaceMap";
@@ -120,12 +120,13 @@ export default function PlacePage() {
           </div>
         </header>
 
-        {error && (
+        {error && !place && (
           <ErrorState
             message="Não deu pra carregar este local. Confira sua conexão e tente de novo."
             onRetry={() => refetch()}
           />
         )}
+        {error && place && <StaleDataNotice onRetry={() => refetch()} />}
         <section className="flex flex-col gap-2" aria-busy={isLoading}>
           <h2 className="font-display text-base text-text">O que encontram aqui</h2>
 
