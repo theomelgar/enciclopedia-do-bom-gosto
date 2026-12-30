@@ -54,6 +54,13 @@ function RetrospectiveExperienceCard({
     month: "long",
     timeZone: "UTC",
   });
+  // Base de hoje, sem inventar (Theo, 2026-12-29 às 21:29-21:31:
+  // "pega como base o que tem hoje", "Usa a base por favor").
+  // Destaque volta ao desenho de produção: foto h-36, título e nome
+  // dentro da imagem. Só sai a nota/veredito da imagem e da pílula
+  // (21:23: a nota sobrepunha o nome; 21:29: "tira a nota e o
+  // veredito da imagem"; 21:29: fora da pílula), que passa a texto
+  // simples embaixo da foto. Cronologia intocada.
   const photoClassName = `group relative block w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent active:scale-[0.99] ${highlightLabel ? "h-36" : "h-52"}`;
   const photoContent = (
     <>
@@ -71,18 +78,34 @@ function RetrospectiveExperienceCard({
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-        {highlightLabel && (
-          <p className="absolute left-3.5 top-3.5 rounded-full bg-primary px-4 py-1.5 font-display text-lg font-bold text-white shadow-sm">
-            {highlightLabel}
-          </p>
-        )}
-        <p aria-hidden="true" className={`absolute bottom-3.5 left-4 right-4 line-clamp-2 font-display leading-tight text-white drop-shadow-sm ${highlightLabel ? "text-xl" : "text-2xl"}`}>
-          {e.recommendation.name}
-        </p>
-        {(ratingLabel || verdict) && (
-          <p aria-hidden="true" className="absolute right-3.5 top-3.5 rounded-full bg-white/90 px-3 py-1 text-[13px] font-bold text-neutral-900 shadow-sm">
-            {[ratingLabel ? `★ ${ratingLabel}` : null, verdict].filter(Boolean).join(" · ")}
-          </p>
+        {/* Destaque na base exata de produção (print de Theo,
+            2026-12-29 às 21:33): título em pílula bordô no topo da
+            imagem e nome embaixo dela, como hoje. Só desce a
+            avaliação e o veredito para fora da imagem, sem pílula.
+            Nada mais muda. */}
+        {highlightLabel ? (
+          <>
+            <p className="absolute left-3.5 top-3.5 rounded-full bg-primary px-4 py-1.5 font-display text-lg font-bold text-white shadow-sm">
+              {highlightLabel}
+            </p>
+            <p aria-hidden="true" className="absolute bottom-3.5 left-4 right-4 line-clamp-2 font-display text-xl leading-tight text-white drop-shadow-sm">
+              {e.recommendation.name}
+            </p>
+          </>
+        ) : (
+          <>
+            {(ratingLabel || verdict) && (
+              /* Classificação legível nos dois temas (Theo,
+                  2026-12-29 às 21:18: no escuro não dava pra ler).
+                  Cor escura explícita sobre branco: ~17,9:1. */
+              <p aria-hidden="true" className="absolute right-3.5 top-3.5 rounded-full bg-white px-3 py-1 text-[13px] font-bold text-[#1c1613] shadow-sm">
+                {[ratingLabel ? `★ ${ratingLabel}` : null, verdict].filter(Boolean).join(" · ")}
+              </p>
+            )}
+            <p aria-hidden="true" className="absolute bottom-3.5 left-4 right-4 line-clamp-2 font-display text-2xl leading-tight text-white drop-shadow-sm">
+              {e.recommendation.name}
+            </p>
+          </>
         )}
     </>
   );
@@ -114,6 +137,14 @@ function RetrospectiveExperienceCard({
         </Link>
       )}
       <div className="flex flex-col gap-3 p-4">
+        {highlightLabel && (ratingLabel || verdict) && (
+          /* Nota e veredito fora da imagem e fora de pílula, texto
+              simples sobre a superfície: legível no claro e no
+              escuro pelo token do tema (Theo, 2026-12-29). */
+          <p className="text-sm font-semibold text-primary-accent">
+            {[ratingLabel ? `★ ${ratingLabel}` : null, verdict].filter(Boolean).join(" · ")}
+          </p>
+        )}
         <div className="flex items-center gap-3">
           <AvatarPhoto url={e.author.avatarUrl} name={e.author.name} sizeClassName="h-10 w-10" />
           <div className="min-w-0">
