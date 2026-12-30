@@ -5,7 +5,7 @@ import { supabase } from "@/lib/supabase-client";
 import { useSpaceMembers } from "@/hooks/use-space-members";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
-import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User, KeyRound, Copy } from "lucide-react";
+import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User, KeyRound, Copy, CheckCircle2, AlertCircle, X } from "lucide-react";
 import Link from "next/link";
 import { useApiTokens, useCreateApiToken, useRevokeApiToken } from "@/hooks/use-api-tokens";
 import {
@@ -34,6 +34,10 @@ export default function PerfilPage() {
   const [mounted, setMounted] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [registeringPasskey, setRegisteringPasskey] = useState(false);
+  // Aviso da passkey sem alert() do navegador (Theo, 2026-12-29):
+  // toast acessível na própria seção, anunciado por role status/alert
+  // e dispensável pelo botão Fechar, sem travar a tela.
+  const [passkeyNotice, setPasskeyNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   // Acesso para agentes (ADR-006, Theo em 2026-12-29): leitura, sem expiração,
   // último uso visível aqui. Token em claro só aparece na criação.
@@ -61,14 +65,15 @@ export default function PerfilPage() {
   }
 
   async function handleRegisterPasskey() {
+    setPasskeyNotice(null);
     setRegisteringPasskey(true);
     const { data, error } = await supabase.auth.registerPasskey();
     setRegisteringPasskey(false);
     if (error) {
-     alert("Não deu pra cadastrar: " + error.message);
+     setPasskeyNotice({ kind: "error", text: "Não deu pra cadastrar: " + error.message });
      return;
     }
-    alert(`Passkey "${data.friendly_name}" cadastrada!`);
+    setPasskeyNotice({ kind: "success", text: `Passkey "${data.friendly_name}" cadastrada!` });
   }
 
   return (
@@ -323,6 +328,27 @@ export default function PerfilPage() {
           {registeringPasskey && <Spinner />}
           {registeringPasskey ? "Ativando passkey..." : "Ativar passkey neste dispositivo"}
         </button>
+        {passkeyNotice && (
+          <div
+            role={passkeyNotice.kind === "error" ? "alert" : "status"}
+            className="mt-3 flex items-start gap-3 rounded-xl bg-surface px-4 py-3 text-sm text-text"
+          >
+            {passkeyNotice.kind === "error" ? (
+              <AlertCircle size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-destructive" />
+            ) : (
+              <CheckCircle2 size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-primary-accent" />
+            )}
+            <p className="flex-1">{passkeyNotice.text}</p>
+            <button
+              type="button"
+              onClick={() => setPasskeyNotice(null)}
+              aria-label="Fechar aviso da passkey"
+              className="-mr-2 -mt-2 inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full text-neutral active:scale-[0.98]"
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </section>
       <section>
         <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Aparência</h2>

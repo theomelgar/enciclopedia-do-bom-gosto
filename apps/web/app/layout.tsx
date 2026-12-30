@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 
 // Site privado, somente por convite: nada aqui expõe conteúdo da coleção.
 // noindex/nofollow + robots.ts sinalizam a crawlers e agentes que não há
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
   },
   description: "Sua memória compartilhada de recomendações.",
   manifest: "/manifest.json",
+  appleWebApp: { capable: true, title: "Bom Gosto", statusBarStyle: "default" },
   robots: { index: false, follow: false },
   icons: {
     icon: "/icons/icon-192.png",
@@ -44,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         >
           Pular para o conteúdo
         </a>
-        <Providers>{children}</Providers>
+        <ServiceWorkerRegister /><Providers>{children}</Providers>
       </body>
     </html>
   );

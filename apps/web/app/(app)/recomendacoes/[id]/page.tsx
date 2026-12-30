@@ -23,6 +23,7 @@ import { RecommendationDetailSkeleton, RowsSkeleton, Skeleton, Spinner } from "@
 import { useUpdateExperience } from "@/hooks/use-experiences";
 import { buildShareText } from "@/lib/share-text";
 import { useCreateShareCode } from "@/hooks/use-share";
+import { onTabListKeyDown, tabId, tabPanelId } from "@/lib/tabs";
 
 // Sem emoji na interface (Theo, 2026-12-29 às 19:53): veredito é ícone lucide.
 const VERDICT_ICON: Record<string, typeof CheckCircle2> = {
@@ -259,7 +260,7 @@ function RecommendationDetailContent() {
             <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Fotos</h2>
             <div className="flex gap-2 flex-wrap">
               {cover ? (
-                <img src={cover} alt="" className="h-32 w-32 rounded-xl object-cover" />
+                <img src={cover} alt={`Foto de ${rec.name}`} className="h-32 w-32 rounded-xl object-cover" />
               ) : (
                 <Skeleton className="h-32 w-32 rounded-xl" />
               )}
@@ -576,7 +577,7 @@ function RecommendationDetailContent() {
                   onClick={() => setLightboxUrl(p.url)}
                   className="block h-32 w-32 overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent"
                 >
-                  <img src={p.url} alt="" className="h-full w-full object-cover hover:opacity-80" />
+                  <img src={p.url} alt={`Foto ${index + 1} de ${rec.name}`} className="h-full w-full object-cover hover:opacity-80" />
                 </button>
                 {confirmDeletePhotoId === p.id ? (
                   <div className="absolute inset-0 rounded-xl bg-black/60 flex items-center justify-center gap-4">
@@ -635,12 +636,21 @@ function RecommendationDetailContent() {
 
       {/* Tabs */}
       <div className="sticky top-[57px] md:top-0 bg-background border-b border-neutral/20 z-10">
-        <div className="flex px-4">
+        <div
+          className="flex px-4"
+          role="tablist"
+          aria-label="Detalhes da recomendação"
+          onKeyDown={(e) => onTabListKeyDown(e, TABS.map((t) => t.key), setTab)}
+        >
           {TABS.map((t) => (
             <button
               key={t.key}
               type="button"
-              aria-pressed={tab === t.key}
+              role="tab"
+              id={tabId("recomendacao", t.key)}
+              aria-selected={tab === t.key}
+              aria-controls={tabPanelId("recomendacao", t.key)}
+              tabIndex={tab === t.key ? 0 : -1}
               onClick={() => setTab(t.key)}
               className={`min-h-11 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
                 tab === t.key ? "border-primary-accent text-primary-accent" : "border-transparent text-neutral"
@@ -654,7 +664,7 @@ function RecommendationDetailContent() {
 
       <div className="p-4 flex flex-col gap-4">
         {tab === "onde" && (
-          <section>
+          <section role="tabpanel" id={tabPanelId("recomendacao", "onde")} aria-labelledby={tabId("recomendacao", "onde")} tabIndex={0}>
             <h2 className="sr-only">Onde</h2>
             {rec.places.length === 0 && <p className="text-neutral text-sm">Nenhum local vinculado ainda.</p>}
             <ul className="flex flex-col gap-2">
@@ -833,7 +843,7 @@ function RecommendationDetailContent() {
         )}
 
         {tab === "comprar" && (
-          <section>
+          <section role="tabpanel" id={tabPanelId("recomendacao", "comprar")} aria-labelledby={tabId("recomendacao", "comprar")} tabIndex={0}>
             <h2 className="sr-only">Comprar</h2>
             {rec.purchaseLinks.length === 0 && <p className="text-neutral text-sm">Nenhum link ainda.</p>}
             <ul className="flex flex-col gap-2">
@@ -891,7 +901,7 @@ function RecommendationDetailContent() {
         )}
 
         {tab === "exp" && (
-          <section>
+          <section role="tabpanel" id={tabPanelId("recomendacao", "exp")} aria-labelledby={tabId("recomendacao", "exp")} tabIndex={0}>
             <h2 className="sr-only">Experiências</h2>
             {rec.experiences.length === 0 && <p className="text-neutral text-sm">Nenhuma ainda.</p>}
             <ul className="flex flex-col gap-2">
@@ -972,7 +982,7 @@ function RecommendationDetailContent() {
                                   <Star
                                     size={14}
                                     aria-hidden="true"
-                                    className="fill-amber-700 text-amber-700 dark:fill-amber-400 dark:text-amber-400"
+                                    className="fill-amber text-amber"
                                   />
                                   <span>{Number(exp.rating)}<span className="sr-only"> de 5</span></span>
                                 </span>

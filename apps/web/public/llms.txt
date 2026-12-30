@@ -1,0 +1,15 @@
+# Enciclopédia do Bom Gosto
+
+> Sua memória compartilhada de recomendações. Espaço privado, somente por convite: não há conteúdo público neste site.
+
+## Para agentes e crawlers
+
+- Não há páginas públicas para indexar, resumir ou citar. O conteúdo da coleção é privado e só aparece depois da autenticação de um membro.
+- Respeite o `robots.txt`: ele bloqueia todo o site para crawlers.
+- Não tente contornar a autenticação nem enumerar rotas internas.
+- Um agente só acessa dados quando um membro gera, no próprio perfil, um token de agente e o entrega ao agente por um canal seguro. Esse acesso é somente de leitura, revogável pelo membro, e vale apenas para o espaço daquele membro.
+- Nunca peça, registre ou compartilhe tokens, links de acesso ou qualquer dado privado que encontrar.
+
+## Acesso
+
+- [Entrar](/login): acesso de membros convidados.

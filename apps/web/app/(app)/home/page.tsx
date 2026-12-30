@@ -5,15 +5,17 @@ import { useRouter } from "next/navigation";
 import { useRecommendations } from "@/hooks/use-recommendations";
 import { useSuggestions } from "@/hooks/use-suggestions";
 import { useCollections } from "@/hooks/use-collections";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { RecommendationCardsSkeleton, Skeleton } from "@/components/Skeleton";
 import Link from "next/link";
-import { Folder, ImageIcon, CheckCircle2, Bookmark } from "lucide-react";
+import { Folder, ImageIcon, CheckCircle2, Bookmark, Tag } from "lucide-react";
+import { useRecommendationCategories } from "@/hooks/use-categories";
 import { EmptyState } from "@/components/EmptyState";
 import { openQuickAdd } from "@/lib/quick-add";
 import { useRetrospective } from "@/hooks/use-retrospective";
 import { seasonalEnabled, setSeasonalEnabled, seasonalGranularity } from "@/lib/seasonal";
+import { onTabListKeyDown, tabId, tabPanelId } from "@/lib/tabs";
 
 export default function HomePage() {
   const router = useRouter();
@@ -35,6 +37,7 @@ export default function HomePage() {
     tab === "experienced" ? experienced : want;
   const { data: suggestions, isLoading: suggestionsLoading } = useSuggestions();
   const { data: collections, isLoading: collectionsLoading } = useCollections();
+  const { data: categories } = useRecommendationCategories("");
   
   // Sugestão sazonal (Theo, 2026-12-29 às 19:01 ideia; 19:57 deixou de
   // fora; 20:01 reverteu: "Tá pode botar então sazonalidade. Aí ela
@@ -107,6 +110,18 @@ export default function HomePage() {
          />
       </header>
 
+      {/* Navegação por categoria (Theo, 2026-12-29): atalho da Home para a
+          Busca já filtrada; sem chip "Todas", sem categoria é tudo. */}
+      {(categories?.length ?? 0) > 0 && (
+        <nav aria-label="Categorias" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+          {(categories ?? []).map((c) => (
+            <Link key={c.id} href={`/busca?categoryId=${encodeURIComponent(c.id)}`} aria-label={`Ver categoria ${c.name}`} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-neutral/75 bg-surface px-4 text-sm text-text active:scale-[0.98]">
+              <Tag aria-hidden="true" size={14} /> {c.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+
       {/* Retrospectiva na Home só em dezembro, primeiro bloco antes da
           sugestão do dia (Theo, 2026-12-29 às 20:04: "A retrospectiva
           não é para ficar largada também lá dentro do perfil. Perfil é
@@ -150,7 +165,7 @@ export default function HomePage() {
               >
                 {photo ? (
                   <>
-                    <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <img src={photo} alt={`Foto de ${s.name}`} className="absolute inset-0 h-full w-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/60 to-transparent" />
                   </>
                 ) : (
@@ -228,7 +243,7 @@ export default function HomePage() {
               className="relative shrink-0 w-20 h-20 rounded-xl overflow-hidden shadow-sm bg-primary flex items-end"
             >
               {c.coverUrl ? (
-                <img src={c.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <img src={c.coverUrl} alt={`Foto de capa da coleção ${c.name}`} className="absolute inset-0 h-full w-full object-cover" />
               ) : (
                 <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-white/85">
                   <Folder size={28} strokeWidth={1.25} />
@@ -256,7 +271,12 @@ export default function HomePage() {
 
       <section>
         <h2 className="font-display text-sm tracking-wide uppercase text-neutral mb-2">Recomendações</h2>
-        <div className="mb-3 flex gap-2" role="group" aria-label="Recomendações por estado">
+        <div
+          className="mb-3 flex gap-2"
+          role="tablist"
+          aria-label="Recomendações por estado"
+          onKeyDown={(e) => onTabListKeyDown(e, ["experienced", "want"] as const, setTab)}
+        >
           {([
             ["experienced", "Já foi", CheckCircle2],
             ["want", "Quero ir", Bookmark],
@@ -264,7 +284,11 @@ export default function HomePage() {
             <button
               key={value}
               type="button"
-              aria-pressed={tab === value}
+              role="tab"
+              id={tabId("home", value)}
+              aria-selected={tab === value}
+              aria-controls={tabPanelId("home", value)}
+              tabIndex={tab === value ? 0 : -1}
               onClick={() => setTab(value)}
               className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border px-3 text-sm active:scale-[0.98] ${
                 tab === value
@@ -277,6 +301,7 @@ export default function HomePage() {
             </button>
           ))}
         </div>
+        <div role="tabpanel" id={tabPanelId("home", tab)} aria-labelledby={tabId("home", tab)} tabIndex={0}>
         {/* Skeleton só no carregamento frio; refetch mantém os cards. */}
         {isLoading && !data && <RecommendationCardsSkeleton />}
         {error && !data && (
@@ -285,6 +310,7 @@ export default function HomePage() {
             onRetry={() => refetch()}
           />
         )}
+        {error && data && <StaleDataNotice onRetry={() => refetch()} />}
         {!isLoading && data && data.items.length === 0 && (
           <EmptyState
             message={
@@ -316,6 +342,7 @@ export default function HomePage() {
             Ver tudo na Busca <span aria-hidden="true">→</span>
           </Link>
         )}
+        </div>
       </section>
 
     </main>

@@ -57,7 +57,7 @@ export function ProfileAvatarLink() {
         }`}
       >
         {avatar?.url && failedUrl !== avatar.url ? (
-          <img src={avatar.url} alt="" onError={() => setFailedUrl(avatar.url)} className="h-full w-full object-cover" />
+          <img src={avatar.url} alt={me?.user.name ? `Foto de perfil de ${me.user.name}` : "Foto de perfil"} onError={() => setFailedUrl(avatar.url)} className="h-full w-full object-cover" />
         ) : label ? (
           <span aria-hidden="true">{label}</span>
         ) : (

@@ -58,7 +58,7 @@ export function AvatarPhoto({
       >
         <span className={`${sizeClassName} block overflow-hidden rounded-full bg-surface ring-1 ring-neutral/20`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={url} alt="" onError={() => setFailedUrl(url)} className="h-full w-full object-cover" />
+          <img src={url} alt={`Foto de perfil de ${name}`} onError={() => setFailedUrl(url)} className="h-full w-full object-cover" />
         </span>
       </button>
       {open && (

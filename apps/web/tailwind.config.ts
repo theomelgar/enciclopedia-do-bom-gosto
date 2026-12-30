@@ -15,6 +15,11 @@ export default {
         surface: "rgb(var(--surface) / <alpha-value>)",
         neutral: "rgb(var(--neutral) / <alpha-value>)",
         success: "rgb(var(--success) / <alpha-value>)",
+        amber: {
+          DEFAULT: "rgb(var(--amber) / <alpha-value>)",
+          soft: "rgb(var(--amber-soft) / <alpha-value>)",
+          "soft-text": "rgb(var(--amber-soft-text) / <alpha-value>)",
+        },
         destructive: {
           DEFAULT: "rgb(var(--destructive) / <alpha-value>)",
           bg: "rgb(var(--destructive-bg) / <alpha-value>)",

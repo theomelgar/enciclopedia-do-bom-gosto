@@ -63,7 +63,7 @@ export function RecommendationCard({
       {photo ? (
         <img
           src={photo}
-          alt=""
+          alt={`Foto de ${recommendation.name}`}
           loading="lazy"
           decoding="async"
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
@@ -77,7 +77,7 @@ export function RecommendationCard({
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/65 to-transparent" />
       {wantToTry && (
-        <span aria-hidden="true" className="absolute left-2.5 top-2.5 rounded-full bg-amber-300 px-2.5 py-1 text-[11px] font-bold tracking-wide text-amber-950 shadow-sm">
+        <span aria-hidden="true" className="absolute left-2.5 top-2.5 rounded-full bg-amber-soft px-2.5 py-1 text-[11px] font-bold tracking-wide text-amber-soft-text shadow-sm">
           QUERO IR
         </span>
       )}
@@ -86,7 +86,7 @@ export function RecommendationCard({
           {recommendation.name}
         </p>
         {verdictLine && (
-          <p className="mt-1 text-[13px] font-semibold text-amber-300 drop-shadow-sm">
+          <p className="mt-1 text-[13px] font-semibold text-amber-soft drop-shadow-sm">
             {verdictLine}
           </p>
         )}
