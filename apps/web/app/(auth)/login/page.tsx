@@ -26,8 +26,14 @@ export default function LoginPage() {
   // antiga no localStorage, migra e entra sem pedir login de novo.
   useEffect(() => {
     let cancelled = false;
-    ensureLegacySessionMigrated().then((session) => {
-      if (!cancelled && session) router.replace(safeNextPath());
+    ensureLegacySessionMigrated().then(async (session) => {
+      if (cancelled || !session) return;
+      // Só entra com sessão de fato no cookie, nunca com base no
+      // resultado guardado da migração: depois do logout esse cache
+      // mandava para /home sem cookie e o middleware devolvia para
+      // /login, em loop (Theo, 2026-12-30).
+      const { data } = await supabase.auth.getSession();
+      if (!cancelled && data.session) router.replace(safeNextPath());
     });
     return () => {
       cancelled = true;
