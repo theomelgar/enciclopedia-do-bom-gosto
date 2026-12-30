@@ -16,15 +16,15 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Bom Gosto", statusBarStyle: "default" },
   robots: { index: false, follow: false },
   icons: {
-    icon: "/icons/icon-192.png",
-    apple: "/icons/icon-192.png",
+    icon: "/icon",
+    apple: "/apple-icon",
   },
   openGraph: {
     title: "Enciclopédia do Bom Gosto",
     description: "Sua memória compartilhada de recomendações.",
     type: "website",
     locale: "pt_BR",
-    images: ["/icons/icon-512.png"],
+    images: ["/icon"],
   },
 };
 
