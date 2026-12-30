@@ -497,7 +497,7 @@ export default function PlacePage() {
                         <Star
                           size={14}
                           aria-hidden="true"
-                          className="fill-amber-700 text-amber-700 dark:fill-amber-400 dark:text-amber-400"
+                          className="fill-amber text-amber"
                         />
                         <span>{exp.rating}<span className="sr-only"> de 5</span></span>
                       </span>
