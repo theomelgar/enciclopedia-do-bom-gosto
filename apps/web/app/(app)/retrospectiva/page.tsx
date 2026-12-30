@@ -54,13 +54,9 @@ function RetrospectiveExperienceCard({
     month: "long",
     timeZone: "UTC",
   });
-  return (
-    <article className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-neutral/10">
-      <Link
-        href={`/recomendacoes/${e.recommendation.id}`}
-        aria-label={e.recommendation.name}
-        className={`group relative block w-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent active:scale-[0.99] ${highlightLabel ? "h-36" : "h-52"}`}
-      >
+  const photoClassName = `group relative block w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent active:scale-[0.99] ${highlightLabel ? "h-36" : "h-52"}`;
+  const photoContent = (
+    <>
         {photo ? (
           <img
             src={photo}
@@ -76,7 +72,7 @@ function RetrospectiveExperienceCard({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
         {highlightLabel && (
-          <p className="absolute left-3.5 top-3.5 rounded-full bg-primary px-3 py-1 text-[13px] font-bold text-white shadow-sm">
+          <p className="absolute left-3.5 top-3.5 rounded-full bg-primary px-4 py-1.5 font-display text-lg font-bold text-white shadow-sm">
             {highlightLabel}
           </p>
         )}
@@ -88,7 +84,35 @@ function RetrospectiveExperienceCard({
             {[ratingLabel ? `★ ${ratingLabel}` : null, verdict].filter(Boolean).join(" · ")}
           </p>
         )}
-      </Link>
+    </>
+  );
+  return (
+    <article className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-neutral/10">
+      {highlightLabel ? (
+        // Destaque não sai da retrospectiva (Theo, 2026-12-29 às
+        // 21:08): clicar rola até onde ela está na cronologia; só
+        // "Ver item" sai da página.
+        <button
+          type="button"
+          aria-label={`${highlightLabel}: ${e.recommendation.name}. Ir até ela na cronologia`}
+          onClick={() =>
+            document
+              .getElementById(`retro-exp-${e.id}`)
+              ?.scrollIntoView({ behavior: "smooth", block: "center" })
+          }
+          className={photoClassName}
+        >
+          {photoContent}
+        </button>
+      ) : (
+        <Link
+          href={`/recomendacoes/${e.recommendation.id}`}
+          aria-label={e.recommendation.name}
+          className={photoClassName}
+        >
+          {photoContent}
+        </Link>
+      )}
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-center gap-3">
           <AvatarPhoto url={e.author.avatarUrl} name={e.author.name} sizeClassName="h-10 w-10" />
@@ -106,6 +130,14 @@ function RetrospectiveExperienceCard({
           <blockquote className={`whitespace-pre-wrap border-l-2 border-primary-accent/50 pl-3 font-display text-[17px] leading-relaxed text-text ${highlightLabel ? "line-clamp-3" : ""}`}>
             {e.comment}
           </blockquote>
+        )}
+        {highlightLabel && (
+          <Link
+            href={`/recomendacoes/${e.recommendation.id}`}
+            className="inline-flex min-h-11 items-center self-start rounded-full border border-neutral/40 px-4 text-sm font-semibold text-primary-accent active:scale-[0.98]"
+          >
+            Ver item <span aria-hidden="true">→</span>
+          </Link>
         )}
       </div>
     </article>
@@ -232,10 +264,7 @@ export default function RetrospectivaPage() {
           </section>
 
           {highlights.length > 0 && (
-            <section aria-labelledby="retro-destaques" className="flex flex-col gap-5">
-              <h2 id="retro-destaques" className="font-display text-2xl text-text">
-                Destaques do ano
-              </h2>
+            <section aria-label="Destaques" className="flex flex-col gap-5">
               <ul className="grid gap-5 min-[560px]:grid-cols-3">
                 {highlights.map(({ label, experience }) => (
                   <li key={label}>
@@ -280,7 +309,7 @@ export default function RetrospectivaPage() {
                     timeZone: "UTC",
                   });
                   return (
-                    <li key={e.id} className="relative">
+                    <li key={e.id} id={`retro-exp-${e.id}`} className="relative scroll-mt-24">
                       <time
                         dateTime={e.visitedAt}
                         aria-label={fullDate}
