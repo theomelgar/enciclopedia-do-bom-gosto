@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { openQuickAdd } from "@/lib/quick-add";
 import { useRetrospective } from "@/hooks/use-retrospective";
 import { seasonalEnabled, setSeasonalEnabled, seasonalGranularity } from "@/lib/seasonal";
+import { onTabListKeyDown, tabId, tabPanelId } from "@/lib/tabs";
 
 export default function HomePage() {
   const router = useRouter();
@@ -256,7 +257,12 @@ export default function HomePage() {
 
       <section>
         <h2 className="font-display text-sm tracking-wide uppercase text-neutral mb-2">Recomendações</h2>
-        <div className="mb-3 flex gap-2" role="group" aria-label="Recomendações por estado">
+        <div
+          className="mb-3 flex gap-2"
+          role="tablist"
+          aria-label="Recomendações por estado"
+          onKeyDown={(e) => onTabListKeyDown(e, ["experienced", "want"] as const, setTab)}
+        >
           {([
             ["experienced", "Já foi", CheckCircle2],
             ["want", "Quero ir", Bookmark],
@@ -264,7 +270,11 @@ export default function HomePage() {
             <button
               key={value}
               type="button"
-              aria-pressed={tab === value}
+              role="tab"
+              id={tabId("home", value)}
+              aria-selected={tab === value}
+              aria-controls={tabPanelId("home", value)}
+              tabIndex={tab === value ? 0 : -1}
               onClick={() => setTab(value)}
               className={`flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full border px-3 text-sm active:scale-[0.98] ${
                 tab === value
@@ -277,6 +287,7 @@ export default function HomePage() {
             </button>
           ))}
         </div>
+        <div role="tabpanel" id={tabPanelId("home", tab)} aria-labelledby={tabId("home", tab)} tabIndex={0}>
         {/* Skeleton só no carregamento frio; refetch mantém os cards. */}
         {isLoading && !data && <RecommendationCardsSkeleton />}
         {error && !data && (
@@ -316,6 +327,7 @@ export default function HomePage() {
             Ver tudo na Busca <span aria-hidden="true">→</span>
           </Link>
         )}
+        </div>
       </section>
 
     </main>

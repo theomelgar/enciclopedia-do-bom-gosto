@@ -14,6 +14,7 @@ import { useDebounce } from "@/hooks/use-debounce";
 import { PlaceMap } from "@/components/PlaceMap";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { DetailSkeleton, RecommendationCardsSkeleton, RowsSkeleton } from "@/components/Skeleton";
+import { onTabListKeyDown, tabId, tabPanelId } from "@/lib/tabs";
 
 export default function PlacePage() {
   const { id } = useParams<{ id: string }>();
@@ -166,10 +167,19 @@ export default function PlacePage() {
           />
         )}
 
-        <div className="flex border-b border-neutral/20 -mx-4 px-4">
+        <div
+          className="flex border-b border-neutral/20 -mx-4 px-4"
+          role="tablist"
+          aria-label="Detalhes do local"
+          onKeyDown={(e) => onTabListKeyDown(e, ["info", "exp"] as const, setTab)}
+        >
           <button
             type="button"
-            aria-pressed={tab === "info"}
+            role="tab"
+            id={tabId("local", "info")}
+            aria-selected={tab === "info"}
+            aria-controls={tabPanelId("local", "info")}
+            tabIndex={tab === "info" ? 0 : -1}
             onClick={() => setTab("info")}
             className={`min-h-11 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
               tab === "info" ? "border-primary-accent text-primary-accent" : "border-transparent text-neutral"
@@ -179,7 +189,11 @@ export default function PlacePage() {
           </button>
           <button
             type="button"
-            aria-pressed={tab === "exp"}
+            role="tab"
+            id={tabId("local", "exp")}
+            aria-selected={tab === "exp"}
+            aria-controls={tabPanelId("local", "exp")}
+            tabIndex={tab === "exp" ? 0 : -1}
             onClick={() => setTab("exp")}
             className={`min-h-11 px-4 py-3 text-sm font-medium border-b-2 transition-colors ${
               tab === "exp" ? "border-primary-accent text-primary-accent" : "border-transparent text-neutral"
@@ -192,7 +206,7 @@ export default function PlacePage() {
         {isPlaceholderData && <RowsSkeleton count={3} label="Carregando informações do local" />}
 
         {ready && tab === "info" && (
-          <section className="flex flex-col gap-3">
+          <section role="tabpanel" id={tabPanelId("local", "info")} aria-labelledby={tabId("local", "info")} tabIndex={0} className="flex flex-col gap-3">
             <h2 className="sr-only">Informações</h2>
             {place && !showEdit && (
               <button
@@ -468,7 +482,7 @@ export default function PlacePage() {
         )}
 
         {ready && tab === "exp" && (
-          <section className="flex flex-col gap-2">
+          <section role="tabpanel" id={tabPanelId("local", "exp")} aria-labelledby={tabId("local", "exp")} tabIndex={0} className="flex flex-col gap-2">
             <h2 className="sr-only">Experiências</h2>
             {place && place.experiences?.length === 0 && <p className="text-neutral text-sm">Nenhuma experiência ainda.</p>}
             {place?.experiences && place.experiences.length > 0 && (
