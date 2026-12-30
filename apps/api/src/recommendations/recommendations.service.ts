@@ -433,8 +433,16 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
           },
         },
         place: { select: { id: true, name: true } },
+        // Quem viveu faz parte da experiência na retrospectiva (Theo,
+        // 2026-12-29 às 21:04): autor com avatar, assinado abaixo,
+        // nunca path cru do bucket privado.
+        author: { select: { id: true, name: true, avatarUrl: true } },
       },
     });
+    const signedAvatars = await signPaths(
+      this.storageService,
+      experiences.map((e) => e.author.avatarUrl).filter((path): path is string => !!path),
+    );
     const signed = await signPaths(
       this.storageService,
       experiences.flatMap((e) => e.recommendation.photos.map((ph) => ph.url)),
@@ -470,6 +478,10 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
         rating: e.rating,
         comment: e.comment,
         place: e.place,
+        author: {
+          ...e.author,
+          avatarUrl: e.author.avatarUrl ? (signedAvatars[e.author.avatarUrl] ?? null) : null,
+        },
         recommendation: {
           ...e.recommendation,
           photos: e.recommendation.photos.map((ph) => ({ url: signed[ph.url] ?? ph.url })),

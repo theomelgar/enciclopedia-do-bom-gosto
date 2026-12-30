@@ -13,14 +13,21 @@ export class PlacesService {
     private readonly storageService: StorageService,
   ) {}
 
-  // Assina tanto place.photos (próprias) quanto recommendation.photos aninhado (nested via join).
+  // Assina tanto place.photos (próprias) quanto recommendation.photos aninhado (nested via join)
+  // e o avatar do autor das experiências do local. Sem assinar, avatarUrl
+  // é só o path no bucket privado e a foto quebra na tela (Theo,
+  // 2026-12-29 às 20:39: "nas experiências, fotos de perfil não mostram,
+  // arquivo quebrado") — o detalhe da recomendação já assinava, o do
+  // local não. Falha de assinatura vira null (ícone/iniciais), nunca path.
   private async signPlaceRow<T extends {
     photos?: { url: string }[];
     recommendations?: { recommendation: { photos: { url: string }[] } }[];
+    experiences?: { author: { avatarUrl: string | null } }[];
   }>(row: T): Promise<T> {
     const paths = [
       ...(row.photos?.map((p) => p.url) ?? []),
       ...(row.recommendations?.flatMap((rp) => rp.recommendation.photos.map((p) => p.url)) ?? []),
+      ...(row.experiences?.map((e) => e.author.avatarUrl).filter((p): p is string => !!p) ?? []),
     ];
     const signed = await signPaths(this.storageService, paths);
     return {
@@ -31,6 +38,13 @@ export class PlacesService {
         recommendation: {
           ...rp.recommendation,
           photos: rp.recommendation.photos.map((p) => ({ ...p, url: signed[p.url] ?? p.url })),
+        },
+      })),
+      experiences: row.experiences?.map((e) => ({
+        ...e,
+        author: {
+          ...e.author,
+          avatarUrl: e.author.avatarUrl ? (signed[e.author.avatarUrl] ?? null) : null,
         },
       })),
     };
@@ -221,7 +235,10 @@ export class PlacesService {
           },
         },
         experiences: {
-          include: { author: true, recommendation: { select: { id: true, name: true } } },
+          include: {
+            author: { select: { id: true, name: true, avatarUrl: true } },
+            recommendation: { select: { id: true, name: true } },
+          },
           orderBy: { visitedAt: "desc" },
         },
       },

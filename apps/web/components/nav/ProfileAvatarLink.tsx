@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { User } from "lucide-react";
@@ -25,7 +26,9 @@ function initials(name: string | undefined): string | null {
 // no contorno" — o contorno bordô é o estado ativo/selecionado, e o pedido
 // desde o início é a bolinha já existir como área de clique ANTES de
 // clicar. Ou seja: estado normal lê como botão por si só, com círculo
-// visual de 44px, fundo de superfície e contorno discreto neutro
+// visual de 44px, fundo da página (a faixa do topo é surface desde o
+// PR #9; bolinha surface sobre surface sumia — Theo, 2026-12-29 às
+// 20:40, ícone/texto ainda ruins) e contorno discreto neutro
 // (neutral/75, ≥3:1 contra o fundo nos dois temas); o bordô
 // (primary-accent, borda mais grossa) é só reforço do estado ativo, nunca
 // a única affordance.
@@ -35,6 +38,7 @@ export function ProfileAvatarLink() {
   const { data: avatar } = useAvatarUrl(!!me?.user.avatarUrl);
   const active = pathname.startsWith("/perfil");
   const label = initials(me?.user.name);
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
 
   return (
     <Link
@@ -44,7 +48,7 @@ export function ProfileAvatarLink() {
       className="flex h-11 w-11 items-center justify-center rounded-full active:scale-[0.97] transition-transform"
     >
       <span
-        className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-surface text-xs font-medium text-primary-accent ${
+        className={`flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-background text-sm font-semibold tracking-wide text-primary-accent ${
           // Sugestão de Theo (2026-12-29 às 19:13, "não sei"): contorno
           // normal um pouquinho mais grosso para dar a ideia de que dá
           // para clicar — 2px neutro (era 1px), ainda discreto; ativo em
@@ -52,8 +56,8 @@ export function ProfileAvatarLink() {
           active ? "border-[3px] border-primary-accent" : "border-2 border-neutral/75"
         }`}
       >
-        {avatar?.url ? (
-          <img src={avatar.url} alt="" className="h-full w-full object-cover" />
+        {avatar?.url && failedUrl !== avatar.url ? (
+          <img src={avatar.url} alt="" onError={() => setFailedUrl(avatar.url)} className="h-full w-full object-cover" />
         ) : label ? (
           <span aria-hidden="true">{label}</span>
         ) : (

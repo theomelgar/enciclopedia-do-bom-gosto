@@ -104,7 +104,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header
           ref={headerRef}
           onFocus={() => setTopHidden(false)}
-          className={`md:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-neutral/30 bg-surface/95 px-5 py-2 backdrop-blur transition-transform duration-200 ${
+          className={`md:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-neutral/30 bg-[linear-gradient(120deg,rgb(var(--background))_0%,rgb(var(--surface))_45%,rgb(var(--primary-accent)/0.38)_100%)] px-5 py-2 backdrop-blur transition-transform duration-200 ${
             topHidden ? "-translate-y-full" : "translate-y-0"
           }`}
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 10px)" }}
@@ -117,13 +117,32 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               botão chamativo (medida que Theo pediu: não muito destaque,
               só entender que é clicável). Alvo de 44px, foco visível
               global, aria-current na Home. */}
+          {/* Theo em 2026-12-29 às 20:53: "deixa embaixo como está e
+              só muda em cima mesmo". Às 20:59, veredito final após
+              simulados: sem splash (no claro ele prejudicava a
+              legibilidade), só degradê um pouco mais forte na faixa
+              do topo, do fundo da página ao bordô via tokens, nos
+              dois temas. Marca tipográfica à esquerda:
+              "Enciclopédia do" pequeno em caixa alta espaçada,
+              "Bom Gosto." grande em serifada (Fraunces, font-display)
+              com os três Os e o ponto na mesma cor
+              (text-primary-accent: bordô no claro, rosa bordô no
+              escuro). Sem pílula nem ícone solto; clicável para
+              Home, alvo ≥44px, foco visível global. */}
           <Link
             href="/home"
             aria-label="Enciclopédia do Bom Gosto — início"
             aria-current={pathname === "/home" ? "page" : undefined}
-            className="flex min-h-11 min-w-0 items-center font-display text-[15px] leading-tight text-primary-accent underline decoration-neutral/50 underline-offset-4 active:opacity-70"
+            className="flex min-h-11 min-w-0 items-center py-1 pr-2 active:opacity-70"
           >
-            Enciclopédia do Bom Gosto
+            <span className="leading-none">
+              <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-neutral">
+                Enciclopédia do
+              </span>
+              <span className="mt-0.5 block font-display text-2xl font-bold leading-none tracking-tight text-text">
+                B<span className="text-primary-accent">o</span>m G<span className="text-primary-accent">o</span>st<span className="text-primary-accent">o</span><span className="text-primary-accent">.</span>
+              </span>
+            </span>
           </Link>
           <ProfileAvatarLink />
         </header>
