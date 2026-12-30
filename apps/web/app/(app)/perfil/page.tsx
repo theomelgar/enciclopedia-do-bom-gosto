@@ -3,9 +3,9 @@
 import { useRouter } from "next/navigation";
 import { clearLegacySessionStorage, supabase } from "@/lib/supabase-client";
 import { useSpaceMembers } from "@/hooks/use-space-members";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
-import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User, KeyRound, Copy, CheckCircle2, AlertCircle, X } from "lucide-react";
+import { LogOut, Sun, Moon, Monitor, Pencil, Plus, Trash2, User, KeyRound, Copy, CheckCircle2, AlertCircle, X, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useApiTokens, useCreateApiToken, useRevokeApiToken } from "@/hooks/use-api-tokens";
 import {
@@ -21,6 +21,45 @@ import { useRemoveAvatar, useUploadAvatar } from "@/hooks/use-profile";
 import { Dialog } from "@/components/Dialog";
 import { useAvatarUrl } from "@/hooks/use-avatar-url";
 import { AvatarPhoto } from "@/components/AvatarPhoto";
+
+// Hierarquia da tela: título da página > nome da pessoa > título de seção > corpo.
+// Fio fino + Fraunces separam as seções como verbetes, sem caixas aninhadas.
+function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+  return (
+    <section className="border-t border-neutral/25 pt-5">
+      <h2 className="font-display text-lg text-text">{title}</h2>
+      {description && <p className="mt-1 text-sm text-neutral">{description}</p>}
+      <div className="mt-3 flex flex-col gap-2">{children}</div>
+    </section>
+  );
+}
+
+// Um único padrão para toda escolha "um entre poucos" (Gestalt: similaridade).
+function Segmented<T extends string | boolean>({ label, value, options, onChange }: {
+  label: string;
+  value: T | undefined;
+  options: ReadonlyArray<{ value: T; label: string; icon?: LucideIcon }>;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label} className="flex gap-1 rounded-full border border-neutral/75 bg-surface p-1">
+      {options.map(({ value: option, label: text, icon: Icon }) => (
+        <button
+          key={String(option)}
+          type="button"
+          aria-pressed={value === option}
+          onClick={() => onChange(option)}
+          className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm active:scale-[0.98] ${
+            value === option ? "bg-primary font-semibold text-white" : "text-text"
+          }`}
+        >
+          {Icon && <Icon size={16} aria-hidden="true" />}
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function PerfilPage() {
   const { data: members, isLoading } = useSpaceMembers();
@@ -47,6 +86,7 @@ export default function PerfilPage() {
   const [tokenName, setTokenName] = useState("");
   const [newToken, setNewToken] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [tokenToRevoke, setTokenToRevoke] = useState<{ id: string; name: string } | null>(null);
   // Sazonalidade configurável (Theo, 2026-12-29 às 20:03: "Deixa
   // configurado para a pessoa poder escolher."): liga/desliga e mês ou
   // dia, aqui no Perfil; a sugestão aparece na Home.
@@ -78,9 +118,9 @@ export default function PerfilPage() {
   }
 
   return (
-    <main id="conteudo" tabIndex={-1} className="min-h-screen p-4 flex flex-col gap-6 md:max-w-lg md:mx-auto md:pt-10">
+    <main id="conteudo" tabIndex={-1} className="min-h-screen p-4 flex flex-col gap-7 md:max-w-lg md:mx-auto md:pt-10">
       <header>
-        <h1 className="font-display text-xl text-text">Perfil</h1>
+        <h1 className="font-display text-3xl text-text">Perfil</h1>
         {/* Perfil como ambiente de configuração (Theo, 2026-12-29 às
             20:04: "Você vai ter que criar então um perfil, um ambiente de
             configuração, certo?"): seções escritas e claras — conta e
@@ -92,13 +132,14 @@ export default function PerfilPage() {
           Sua conta e as configurações da enciclopédia, num lugar só.
         </p>
       </header>
-      <section className="flex items-center gap-4">
+
+      <section aria-label="Sua conta" className="flex items-center gap-4">
         {/* Clicar na foto amplia (Lightbox); trocar é só pelo botão
             explícito "Editar foto" — pedido de Theo em 2026-12-29 às
             19:19. Antes, clicar na foto caía direto na troca. */}
         <div className="relative shrink-0">
           {avatar?.url ? (
-            <AvatarPhoto url={avatar.url} name={me?.user?.name ?? "você"} sizeClassName="h-16 w-16" iconSize={28} />
+            <AvatarPhoto url={avatar.url} name={me?.user?.name ?? "você"} sizeClassName="h-20 w-20" iconSize={32} />
           ) : (
             // Sem foto: clicar no círculo é adicionar (estados definidos
             // por Theo em 2026-12-29 às 19:22).
@@ -107,9 +148,9 @@ export default function PerfilPage() {
               onClick={() => avatarInputRef.current?.click()}
               disabled={uploadAvatar.isPending}
               aria-label="Adicionar foto de perfil"
-              className="flex h-16 w-16 items-center justify-center rounded-full bg-surface ring-1 ring-neutral/20 active:scale-[0.97] transition-transform disabled:opacity-60"
+              className="flex h-20 w-20 items-center justify-center rounded-full bg-surface ring-1 ring-neutral/20 active:scale-[0.97] transition-transform disabled:opacity-60"
             >
-              <User size={28} aria-hidden="true" className="text-neutral" />
+              <User size={32} aria-hidden="true" className="text-neutral" />
             </button>
           )}
           {uploadAvatar.isPending && (
@@ -118,10 +159,10 @@ export default function PerfilPage() {
             </span>
           )}
         </div>
-        <div className="flex flex-col items-start gap-1">
-          <p className="text-text font-medium">{me?.user?.name}</p>
-          <p className="text-neutral text-sm">{me?.user?.email}</p>
-          <div className="mt-1 flex flex-wrap gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-xl leading-tight text-text break-words">{me?.user?.name}</p>
+          <p className="truncate text-sm text-neutral">{me?.user?.email}</p>
+          <div className="mt-2 flex flex-wrap gap-1">
             <button
               type="button"
               onClick={() => avatarInputRef.current?.click()}
@@ -136,7 +177,7 @@ export default function PerfilPage() {
                 type="button"
                 onClick={() => setConfirmRemovePhoto(true)}
                 disabled={removeAvatar.isPending}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-destructive bg-surface px-4 text-sm font-medium text-destructive active:scale-[0.98] disabled:opacity-60"
+                className="inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-sm text-destructive active:scale-[0.98] disabled:opacity-60"
               >
                 <Trash2 size={15} aria-hidden="true" />
                 Excluir foto
@@ -154,114 +195,74 @@ export default function PerfilPage() {
           />
         </div>
       </section>
-      <section>
-        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Espaço e membros</h2>
+
+      <Section title="Espaço e membros">
         {isLoading && <RowsSkeleton count={2} label="Carregando membros do espaço" />}
-        <ul className="flex flex-col gap-1">
-          {members?.map((m) => (
-            <li key={m.id} className="flex items-center justify-between rounded-xl bg-surface px-3 py-3 text-sm">
-                
-              <div className="flex gap-2 items-center">
-                <AvatarPhoto url={m.user.avatarUrl} name={m.user.name} sizeClassName="h-16 w-16" iconSize={28} />
-              <div className="flex flex-col">
-                <span className="text-text">{m.user.name}</span>
-                <span className="text-neutral text-xs">{m.user.email}</span>
-              </div>
-              </div>
-              {m.role === "OWNER" && (
-                <span className="text-xs text-neutral rounded-full bg-background px-2 py-0.5">Dono</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section>
-        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Sugestões da época</h2>
-        <p className="mb-3 text-sm text-neutral">
-          Na Home, lembrar o que você viveu bem nesta época em anos
-          passados. Você escolhe: pelo mês ou pelo dia.
-        </p>
-        <div className="flex gap-2" role="group" aria-label="Sugestões da época ligadas ou desligadas">
-          {([
-            [true, "Ligadas"],
-            [false, "Desligadas"],
-          ] as const).map(([value, label]) => (
-            <button
-              key={label}
-              type="button"
-              aria-pressed={seasonalOn === value}
-              onClick={() => {
-                setSeasonalOn(value);
-                setSeasonalEnabled(value);
-              }}
-              className={`min-h-11 flex-1 rounded-xl px-4 text-sm ${
-                seasonalOn === value
-                  ? "bg-primary font-semibold text-white"
-                  : "border border-neutral/75 bg-surface text-text"
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {seasonalOn && (
-          <div className="mt-2 flex gap-2" role="group" aria-label="Granularidade das sugestões da época">
-            {([
-              ["month", "Por mês"],
-              ["day", "Por dia"],
-            ] as const).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={granularity === value}
-                onClick={() => {
-                  setGranularity(value);
-                  setSeasonalGranularity(value);
-                }}
-                className={`min-h-11 flex-1 rounded-xl px-4 text-sm ${
-                  granularity === value
-                    ? "bg-primary font-semibold text-white"
-                    : "border border-neutral/75 bg-surface text-text"
-                }`}
-              >
-                {label}
-              </button>
+        {!!members?.length && (
+          <ul className="divide-y divide-neutral/20 rounded-xl bg-surface px-3">
+            {members.map((m) => (
+              <li key={m.id} className="flex items-center gap-3 py-3 text-sm">
+                <AvatarPhoto url={m.user.avatarUrl} name={m.user.name} sizeClassName="h-10 w-10" iconSize={20} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-text">{m.user.name}</p>
+                  <p className="truncate text-xs text-neutral">{m.user.email}</p>
+                </div>
+                {m.role === "OWNER" && (
+                  <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-xs text-neutral">Dono</span>
+                )}
+              </li>
             ))}
-          </div>
+          </ul>
         )}
-      </section>
-      <section>
-        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Acesso para agentes</h2>
-        <p className="mb-3 text-sm text-neutral">
-          Um token para um agente ler sua enciclopédia, sem escrever nada.
-          Sem prazo de expiração, até 60 consultas por minuto, e pode ser
-          revogado quando quiser.
-        </p>
+      </Section>
+
+      <Section
+        title="Sugestões da época"
+        description="Na Home, lembrar o que você viveu bem nesta época em anos passados. Você escolhe: pelo mês ou pelo dia."
+      >
+        <Segmented
+          label="Sugestões da época ligadas ou desligadas"
+          value={seasonalOn}
+          options={[{ value: true, label: "Ligadas" }, { value: false, label: "Desligadas" }]}
+          onChange={(value) => { setSeasonalOn(value); setSeasonalEnabled(value); }}
+        />
+        {seasonalOn && (
+          <Segmented<SeasonalGranularity>
+            label="Granularidade das sugestões da época"
+            value={granularity}
+            options={[{ value: "month", label: "Por mês" }, { value: "day", label: "Por dia" }]}
+            onChange={(value) => { setGranularity(value); setSeasonalGranularity(value); }}
+          />
+        )}
+      </Section>
+
+      <Section
+        title="Acesso para agentes"
+        description="Um token para um agente ler sua enciclopédia, sem escrever nada. Sem prazo de expiração, até 60 consultas por minuto, e pode ser revogado quando quiser."
+      >
         {newToken && (
-          <div role="status" className="mb-3 flex flex-col gap-2 rounded-xl bg-surface px-4 py-3">
-            <p className="text-sm text-text">
-              Guarde agora: este token só aparece esta vez.
-            </p>
+          <div role="status" className="flex flex-col gap-2 rounded-xl border border-primary-accent bg-surface p-3">
+            <p className="text-sm font-medium text-text">Guarde agora: este token só aparece esta vez.</p>
             <code className="break-all rounded-lg bg-background px-3 py-2 text-xs text-text">{newToken}</code>
             <button
               type="button"
               onClick={async () => {
-                await navigator.clipboard.writeText(newToken).catch(() => undefined);
-                setCopied(true);
+                // Só diz "Copiado" se a cópia deu certo: o token não volta a aparecer.
+                await navigator.clipboard.writeText(newToken).then(() => setCopied(true), () => undefined);
               }}
-              className="inline-flex min-h-11 items-center gap-2 self-start rounded-full bg-primary px-4 text-sm font-medium text-white"
+              className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-medium text-white active:scale-[0.98]"
             >
               <Copy size={15} aria-hidden="true" /> {copied ? "Copiado" : "Copiar token"}
             </button>
           </div>
         )}
-        <div className="mb-3 flex gap-2">
+        <div className="flex gap-2">
           <input
             aria-label="Nome do token de agente"
             value={tokenName}
             onChange={(e) => setTokenName(e.target.value)}
             placeholder="Nome, ex.: Labubu"
-            className="min-h-11 flex-1 rounded-xl border border-neutral/75 bg-surface px-4 text-sm text-text placeholder:text-neutral"
+            className="min-h-11 min-w-0 flex-1 rounded-full border border-neutral/75 bg-surface px-4 text-sm text-text placeholder:text-neutral"
           />
           <button
             type="button"
@@ -275,64 +276,68 @@ export default function PerfilPage() {
                 },
               })
             }
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 text-sm font-medium text-white disabled:opacity-60"
+            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-neutral/75 bg-surface px-4 text-sm font-medium text-primary-accent active:scale-[0.98] disabled:opacity-60"
           >
             <KeyRound size={15} aria-hidden="true" />
             {createApiToken.isPending ? "Gerando…" : "Gerar token"}
           </button>
         </div>
-        <ul className="flex flex-col gap-1">
-          {(apiTokens ?? []).map((t) => {
-            const expired = t.expiresAt ? new Date(t.expiresAt) < new Date() : false;
-            const status = t.revokedAt ? "revogado" : expired ? "expirado" : "ativo";
-            return (
-              <li key={t.id} className="flex items-center justify-between gap-3 rounded-xl bg-surface px-3 py-3 text-sm">
-                <div className="min-w-0">
-                  <p className="truncate text-text">
-                    {t.name} <span className="text-neutral">({t.prefix}…)</span>
-                  </p>
-                  <p className="text-xs text-neutral">
-                    {status} · leitura ·{" "}
-                    {t.revokedAt
-                      ? `revogado em ${new Date(t.revokedAt).toLocaleDateString("pt-BR")}`
-                      : t.expiresAt
-                        ? `vale até ${new Date(t.expiresAt).toLocaleDateString("pt-BR")}`
-                        : "sem expiração"}
-                    {" · "}
-                    {t.lastUsedAt
-                      ? `último uso em ${new Date(t.lastUsedAt).toLocaleString("pt-BR")}`
-                      : "nunca usado"}
-                  </p>
-                </div>
-                {!t.revokedAt && !expired && (
-                  <button
-                    type="button"
-                    disabled={revokeApiToken.isPending}
-                    onClick={() => revokeApiToken.mutate(t.id)}
-                    className="min-h-11 shrink-0 rounded-full border border-destructive px-4 text-sm font-medium text-destructive disabled:opacity-60"
-                  >
-                    Revogar
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-      <section>
-        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Segurança</h2>
+        {!!apiTokens?.length && (
+          <ul className="divide-y divide-neutral/20 rounded-xl bg-surface px-3">
+            {apiTokens.map((t) => {
+              const expired = t.expiresAt ? new Date(t.expiresAt) < new Date() : false;
+              const status = t.revokedAt ? "revogado" : expired ? "expirado" : "ativo";
+              return (
+                <li key={t.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium text-text">
+                      {t.name} <span className="font-normal text-neutral">({t.prefix}…)</span>
+                    </p>
+                    <p className="text-xs text-neutral">
+                      {status} · leitura ·{" "}
+                      {t.revokedAt
+                        ? `revogado em ${new Date(t.revokedAt).toLocaleDateString("pt-BR")}`
+                        : t.expiresAt
+                          ? `vale até ${new Date(t.expiresAt).toLocaleDateString("pt-BR")}`
+                          : "sem expiração"}
+                    </p>
+                    <p className="text-xs text-neutral">
+                      {t.lastUsedAt
+                        ? `último uso em ${new Date(t.lastUsedAt).toLocaleString("pt-BR")}`
+                        : "nunca usado"}
+                    </p>
+                  </div>
+                  {!t.revokedAt && !expired && (
+                    <button
+                      type="button"
+                      disabled={revokeApiToken.isPending}
+                      onClick={() => setTokenToRevoke({ id: t.id, name: t.name })}
+                      className="min-h-11 shrink-0 rounded-full px-3 text-sm font-medium text-destructive active:scale-[0.98] disabled:opacity-60"
+                    >
+                      Revogar
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Section>
+
+      <Section title="Segurança">
         <button
+          type="button"
           onClick={handleRegisterPasskey}
           disabled={registeringPasskey}
-          className="inline-flex items-center gap-2 rounded-xl bg-surface px-4 py-3 text-sm text-primary-accent font-medium disabled:opacity-60"
+          className="flex min-h-11 items-center gap-3 rounded-xl bg-surface px-4 py-3 text-left text-sm font-medium text-primary-accent active:scale-[0.98] disabled:opacity-60"
         >
-          {registeringPasskey && <Spinner />}
+          {registeringPasskey ? <Spinner /> : <KeyRound size={18} aria-hidden="true" />}
           {registeringPasskey ? "Ativando passkey..." : "Ativar passkey neste dispositivo"}
         </button>
         {passkeyNotice && (
           <div
             role={passkeyNotice.kind === "error" ? "alert" : "status"}
-            className="mt-3 flex items-start gap-3 rounded-xl bg-surface px-4 py-3 text-sm text-text"
+            className="flex items-start gap-3 rounded-xl bg-surface px-4 py-3 text-sm text-text"
           >
             {passkeyNotice.kind === "error" ? (
               <AlertCircle size={18} aria-hidden="true" className="mt-0.5 shrink-0 text-destructive" />
@@ -350,36 +355,31 @@ export default function PerfilPage() {
             </button>
           </div>
         )}
-      </section>
-      <section>
-        <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Aparência</h2>
-        {mounted && (
-          <div className="flex gap-2">
-            {[
-              { key: "light", label: "Claro", icon: Sun },
-              { key: "dark", label: "Escuro", icon: Moon },
-              { key: "system", label: "Sistema", icon: Monitor },
-            ].map(({ key, label, icon: Icon }) => (
-              <button
-                key={key}
-                type="button"
-                aria-pressed={theme === key}
-                onClick={() => setTheme(key)}
-                className={`min-h-11 flex-1 flex flex-col items-center justify-center gap-1 rounded-xl py-3 text-xs ${
-                  theme === key ? "bg-primary text-white" : "bg-surface text-text border border-neutral/75"
-                }`}
-              >
-                <Icon size={18} aria-hidden="true" />
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-      </section>
+      </Section>
+
+      <Section title="Aparência">
+        <div className="min-h-[3.25rem]">
+          {mounted && (
+            <Segmented
+              label="Tema"
+              value={theme}
+              options={[
+                { value: "light", label: "Claro", icon: Sun },
+                { value: "dark", label: "Escuro", icon: Moon },
+                { value: "system", label: "Sistema", icon: Monitor },
+              ]}
+              onChange={setTheme}
+            />
+          )}
+        </div>
+      </Section>
+
+      {/* Sair é reversível: tom neutro, para o vermelho ficar só no que se perde. */}
       <button
+        type="button"
         onClick={handleSignOut}
         disabled={signingOut}
-        className="flex items-center justify-center gap-2 rounded-xl border border-destructive text-destructive py-3 text-sm font-medium disabled:opacity-60"
+        className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-neutral/75 py-3 text-sm font-medium text-text active:scale-[0.98] disabled:opacity-60"
       >
         {signingOut ? <Spinner /> : <LogOut size={16} aria-hidden="true" />}
         {signingOut ? "Saindo..." : "Sair"}
@@ -391,7 +391,7 @@ export default function PerfilPage() {
           backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           panelClassName="w-full max-w-sm rounded-xl bg-background p-4 shadow-md max-h-[90vh] overflow-y-auto"
         >
-          <h2 className="mb-1 font-medium text-text">Excluir foto de perfil?</h2>
+          <h2 className="mb-1 font-display text-lg text-text">Excluir foto de perfil?</h2>
           <p className="mb-4 text-sm text-neutral">
             Sua foto sai do perfil e das suas experiências. Você pode adicionar outra quando quiser.
           </p>
@@ -412,6 +412,36 @@ export default function PerfilPage() {
               className="min-h-11 rounded-full bg-destructive-bg px-4 text-sm font-medium text-white active:scale-[0.98] disabled:opacity-60"
             >
               {removeAvatar.isPending ? "Excluindo…" : "Excluir foto"}
+            </button>
+          </div>
+        </Dialog>
+      )}
+      {tokenToRevoke && (
+        <Dialog
+          label="Revogar token?"
+          onClose={() => setTokenToRevoke(null)}
+          backdropClassName="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          panelClassName="w-full max-w-sm rounded-xl bg-background p-4 shadow-md max-h-[90vh] overflow-y-auto"
+        >
+          <h2 className="mb-1 font-display text-lg text-text">Revogar token?</h2>
+          <p className="mb-4 text-sm text-neutral">
+            O agente que usa &quot;{tokenToRevoke.name}&quot; perde o acesso. Não dá pra desfazer.
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setTokenToRevoke(null)}
+              className="min-h-11 rounded-full px-4 text-sm text-text active:scale-[0.98]"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={revokeApiToken.isPending}
+              onClick={() => revokeApiToken.mutate(tokenToRevoke.id, { onSuccess: () => setTokenToRevoke(null) })}
+              className="min-h-11 rounded-full bg-destructive-bg px-4 text-sm font-medium text-white active:scale-[0.98] disabled:opacity-60"
+            >
+              {revokeApiToken.isPending ? "Revogando…" : "Revogar token"}
             </button>
           </div>
         </Dialog>
