@@ -9,13 +9,62 @@ import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { RecommendationCardsSkeleton, Skeleton } from "@/components/Skeleton";
 import Link from "next/link";
-import { Folder, ImageIcon, CheckCircle2, Bookmark, Tag } from "lucide-react";
+import { Folder, ImageIcon, CheckCircle2, Bookmark, Tag, ArrowRight } from "lucide-react";
 import { useRecommendationCategories } from "@/hooks/use-categories";
 import { EmptyState } from "@/components/EmptyState";
 import { openQuickAdd } from "@/lib/quick-add";
 import { useRetrospective } from "@/hooks/use-retrospective";
 import { seasonalEnabled, setSeasonalEnabled, seasonalGranularity } from "@/lib/seasonal";
 import { onTabListKeyDown, tabId, tabPanelId } from "@/lib/tabs";
+
+// Porta de entrada da retrospectiva: a mesma capa da tela, em miniatura.
+// Componente à parte para os dados do ano só serem buscados quando ele aparece
+// (dezembro). Sem contador, badge ou animação.
+function RetrospectiveHomeBlock({ year }: { year: number }) {
+  const { data } = useRetrospective(year);
+  const covers = useMemo(() => {
+    const seen = new Set<string>();
+    return [...(data?.experiences ?? [])]
+      .sort((a, b) => Number(b.rating) - Number(a.rating))
+      .filter((e) => {
+        if (!e.recommendation.photos[0]?.url || seen.has(e.recommendation.id)) return false;
+        seen.add(e.recommendation.id);
+        return true;
+      })
+      .slice(0, 3);
+  }, [data]);
+
+  return (
+    <section aria-labelledby="home-retrospectiva">
+      <Link
+        href="/retrospectiva"
+        className="flex items-center justify-between gap-3 overflow-hidden rounded-3xl bg-[#7A2333] p-5 text-[#FAF6F1] shadow-md active:scale-[0.99]"
+      >
+        <span className="min-w-0">
+          <span id="home-retrospectiva" className="block font-display">
+            <span className="block text-base leading-snug">Retrospectiva: sua colheita de</span>
+            <span className="block text-6xl font-bold leading-none tracking-tight text-[#E8B04B]">{year}</span>
+          </span>
+          <span className="mt-3 flex items-center gap-2 text-sm font-semibold">
+            Ver meu ano <ArrowRight size={15} aria-hidden="true" />
+          </span>
+        </span>
+        {covers.length > 0 && (
+          <span aria-hidden="true" className="flex shrink-0 items-center pr-1">
+            {covers.map((e, i) => (
+              <span
+                key={e.id}
+                className={`block rounded-lg bg-[#FAF6F1] p-1 shadow-md ${["-rotate-6", "z-10 -ml-6 translate-y-2 rotate-3", "-ml-6 rotate-12"][i]}`}
+              >
+                <img src={e.recommendation.photos[0]?.url} alt="" className="h-20 w-14 rounded object-cover" />
+              </span>
+            ))}
+          </span>
+        )}
+      </Link>
+    </section>
+  );
+}
 
 export default function HomePage() {
   const router = useRouter();
@@ -95,7 +144,7 @@ export default function HomePage() {
         {/* Título da tela visível no conteúdo (feedback de Theo em
             2026-12-29 às 19:12: com o topo fixo eterno, "não dá muita
             noção da onde que você está"). */}
-        <h1 className="mb-3 font-display text-xl text-text">Início</h1>
+        <h1 className="mb-3 font-display text-3xl text-text">Início</h1>
          <input
            aria-label="Buscar recomendações"
            enterKeyHint="search"
@@ -128,30 +177,13 @@ export default function HomePage() {
           uma área que a pessoa acessa as configurações que ela precisa
           acessar." — retrospectiva "Na home" "Aparecendo apenas em
           dezembro", "como primeira opção antes de sugestão do dia."). */}
-      {currentMonth === 11 && (
-        <section aria-labelledby="home-retrospectiva">
-          <Link
-            href="/retrospectiva"
-            className="flex min-h-11 items-center justify-between gap-3 rounded-2xl bg-primary px-5 py-4 text-white shadow-md active:scale-[0.99]"
-          >
-            <span>
-              <span id="home-retrospectiva" className="block font-display text-lg">
-                Retrospectiva {currentYear}
-              </span>
-              <span className="block text-sm text-white/85">
-                Seu ano na enciclopédia, mês a mês.
-              </span>
-            </span>
-            <span aria-hidden="true" className="text-xl">→</span>
-          </Link>
-        </section>
-      )}
+      {currentMonth === 11 && <RetrospectiveHomeBlock year={currentYear} />}
 
       {/* Sugerido do dia — peça de destaque, único item determinístico (INV-010) */}
       {suggestionsLoading && (<div role="status" aria-label="Carregando sugestão do dia"><Skeleton className="h-40 w-full rounded-2xl" /></div>)}
       {!suggestionsLoading && suggestions && suggestions.length > 0 && (
         <section>
-          <h2 className="font-display text-sm tracking-wide uppercase text-neutral mb-2">
+          <h2 className="font-display text-lg text-text mb-2">
             Sugerido hoje
           </h2>
           {suggestions.map((s) => {
@@ -189,7 +221,7 @@ export default function HomePage() {
       {(seasonal.length > 0 || !seasonalOn) && (
         <section aria-labelledby="home-sazonal">
           <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 id="home-sazonal" className="font-display text-sm tracking-wide uppercase text-neutral">
+            <h2 id="home-sazonal" className="font-display text-lg text-text">
               Nesta época
             </h2>
             <button
@@ -225,7 +257,7 @@ export default function HomePage() {
 
       <section>
         <div className="flex items-center justify-between mb-2">
-          <h2 className="font-display text-sm tracking-wide uppercase text-neutral">Coleções</h2>
+          <h2 className="font-display text-lg text-text">Coleções</h2>
           <Link href="/colecoes" className="flex min-h-11 items-center text-sm text-primary-accent">Ver todas <span aria-hidden="true">→</span></Link>
         </div>
         {collectionsLoading && (
@@ -270,7 +302,7 @@ export default function HomePage() {
       </section>
 
       <section>
-        <h2 className="font-display text-sm tracking-wide uppercase text-neutral mb-2">Recomendações</h2>
+        <h2 className="font-display text-lg text-text mb-2">Recomendações</h2>
         <div
           className="mb-3 flex gap-2"
           role="tablist"
