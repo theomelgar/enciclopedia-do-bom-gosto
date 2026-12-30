@@ -15,6 +15,10 @@ export default {
         surface: "rgb(var(--surface) / <alpha-value>)",
         neutral: "rgb(var(--neutral) / <alpha-value>)",
         success: "rgb(var(--success) / <alpha-value>)",
+        olive: {
+          DEFAULT: "rgb(var(--olive) / <alpha-value>)",
+          accent: "rgb(var(--olive-accent) / <alpha-value>)",
+        },
         amber: {
           DEFAULT: "rgb(var(--amber) / <alpha-value>)",
           soft: "rgb(var(--amber-soft) / <alpha-value>)",
