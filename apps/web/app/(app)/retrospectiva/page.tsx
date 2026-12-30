@@ -34,7 +34,15 @@ const VERDICT_LABEL: Record<string, string> = {
 // retrospectiva: foto grande com nome e nota/veredito, abaixo quem
 // viveu com avatar, data (e lugar) e o comentário inteiro como parte
 // da experiência.
-function RetrospectiveExperienceCard({ experience: e }: { experience: RetrospectiveExperience }) {
+function RetrospectiveExperienceCard({
+  experience: e,
+  hideDate = false,
+  highlightLabel,
+}: {
+  experience: RetrospectiveExperience;
+  hideDate?: boolean;
+  highlightLabel?: string;
+}) {
   const photo = e.recommendation.photos[0]?.url;
   const verdict = e.recommendation.verdict ? VERDICT_LABEL[e.recommendation.verdict] : null;
   const rating = Number(e.rating);
@@ -51,7 +59,7 @@ function RetrospectiveExperienceCard({ experience: e }: { experience: Retrospect
       <Link
         href={`/recomendacoes/${e.recommendation.id}`}
         aria-label={e.recommendation.name}
-        className="group relative block h-52 w-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent active:scale-[0.99]"
+        className={`group relative block w-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent active:scale-[0.99] ${highlightLabel ? "h-36" : "h-52"}`}
       >
         {photo ? (
           <img
@@ -67,7 +75,12 @@ function RetrospectiveExperienceCard({ experience: e }: { experience: Retrospect
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-        <p aria-hidden="true" className="absolute bottom-3.5 left-4 right-4 line-clamp-2 font-display text-2xl leading-tight text-white drop-shadow-sm">
+        {highlightLabel && (
+          <p className="absolute left-3.5 top-3.5 rounded-full bg-primary px-3 py-1 text-[13px] font-bold text-white shadow-sm">
+            {highlightLabel}
+          </p>
+        )}
+        <p aria-hidden="true" className={`absolute bottom-3.5 left-4 right-4 line-clamp-2 font-display leading-tight text-white drop-shadow-sm ${highlightLabel ? "text-xl" : "text-2xl"}`}>
           {e.recommendation.name}
         </p>
         {(ratingLabel || verdict) && (
@@ -81,14 +94,16 @@ function RetrospectiveExperienceCard({ experience: e }: { experience: Retrospect
           <AvatarPhoto url={e.author.avatarUrl} name={e.author.name} sizeClassName="h-10 w-10" />
           <div className="min-w-0">
             <p className="truncate font-semibold text-text">{e.author.name} viveu isso</p>
-            <p className="text-sm text-neutral">
-              <time dateTime={e.visitedAt}>{date}</time>
-              {e.place ? ` · ${e.place.name}` : ""}
-            </p>
+            {(!hideDate || e.place) && (
+              <p className="text-sm text-neutral">
+                {!hideDate && <time dateTime={e.visitedAt}>{date}</time>}
+                {e.place ? `${hideDate ? "" : " · "}${e.place.name}` : ""}
+              </p>
+            )}
           </div>
         </div>
         {e.comment && (
-          <blockquote className="whitespace-pre-wrap border-l-2 border-primary-accent/50 pl-3 font-display text-[17px] leading-relaxed text-text">
+          <blockquote className={`whitespace-pre-wrap border-l-2 border-primary-accent/50 pl-3 font-display text-[17px] leading-relaxed text-text ${highlightLabel ? "line-clamp-3" : ""}`}>
             {e.comment}
           </blockquote>
         )}
@@ -112,16 +127,34 @@ export default function RetrospectivaPage() {
     return [...groups.entries()].sort(([a], [b]) => a - b);
   }, [data]);
 
+  // Só três destaques (Theo, 2026-12-29 às 21:07): melhor
+  // experiência, nunca mais voltar (pior) e mais visitada. De resto,
+  // começa o ano mês a mês. Sem inventar: pior só se for outra
+  // experiência que a melhor, mais visitada só com visita repetida.
   const highlights = useMemo(() => {
-    const seen = new Set<string>();
-    return [...(data?.experiences ?? [])]
-      .sort((a, b) => Number(b.rating) - Number(a.rating))
-      .filter((e) => {
-        if (seen.has(e.recommendation.id)) return false;
-        seen.add(e.recommendation.id);
-        return true;
-      })
-      .slice(0, 4);
+    const experiences = data?.experiences ?? [];
+    if (experiences.length === 0) return [];
+    const byRating = [...experiences].sort(
+      (a, b) => Number(b.rating) - Number(a.rating) || +new Date(b.visitedAt) - +new Date(a.visitedAt),
+    );
+    const best = byRating[0];
+    const worst = byRating[byRating.length - 1];
+    const counts = new Map<string, number>();
+    for (const e of experiences) {
+      counts.set(e.recommendation.id, (counts.get(e.recommendation.id) ?? 0) + 1);
+    }
+    const mostVisitedId = [...counts.entries()].sort((a, b) => b[1] - a[1])[0];
+    const mostVisited =
+      mostVisitedId && mostVisitedId[1] > 1
+        ? [...experiences]
+            .filter((e) => e.recommendation.id === mostVisitedId[0])
+            .sort((a, b) => +new Date(b.visitedAt) - +new Date(a.visitedAt))[0]
+        : null;
+    return [
+      { label: "Melhor experiência", experience: best },
+      ...(worst.id !== best.id ? [{ label: "Nunca mais voltar", experience: worst }] : []),
+      ...(mostVisited ? [{ label: "Mais visitada", experience: mostVisited }] : []),
+    ];
   }, [data]);
 
   return (
@@ -203,10 +236,10 @@ export default function RetrospectivaPage() {
               <h2 id="retro-destaques" className="font-display text-2xl text-text">
                 Destaques do ano
               </h2>
-              <ul className="flex flex-col gap-5">
-                {highlights.map((e) => (
-                  <li key={e.id}>
-                    <RetrospectiveExperienceCard experience={e} />
+              <ul className="grid gap-5 min-[560px]:grid-cols-3">
+                {highlights.map(({ label, experience }) => (
+                  <li key={label}>
+                    <RetrospectiveExperienceCard experience={experience} highlightLabel={label} />
                   </li>
                 ))}
               </ul>
@@ -228,12 +261,42 @@ export default function RetrospectivaPage() {
                 {/* Traço sob o mês discreto, sem ênfase (Theo, 2026-12-29 às 21:04). */}
                 <div aria-hidden="true" className="mt-3 h-px w-10 bg-neutral/25" />
               </div>
-              <ul className="flex flex-col gap-5">
-                {experiences.map((e) => (
-                  <li key={e.id}>
-                    <RetrospectiveExperienceCard experience={e} />
-                  </li>
-                ))}
+              {/* Experiências do mês interligadas por linha do tempo
+                  vertical, com a data dentro da bolinha na linha
+                  (Theo, 2026-12-29 às 21:05: "Faz uma coisa que esteja
+                  interligada" e "traz a data para a bolinha"). */}
+              <ul className="relative flex flex-col gap-5 pl-[58px]">
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-6 left-6 top-6 w-0.5 bg-gradient-to-b from-primary-accent to-primary-accent/20"
+                />
+                {experiences.map((e) => {
+                  const visited = new Date(e.visitedAt);
+                  const day = visited.getUTCDate();
+                  const monthShort = MONTHS[visited.getUTCMonth()].slice(0, 3);
+                  const fullDate = visited.toLocaleDateString("pt-BR", {
+                    day: "numeric",
+                    month: "long",
+                    timeZone: "UTC",
+                  });
+                  return (
+                    <li key={e.id} className="relative">
+                      <time
+                        dateTime={e.visitedAt}
+                        aria-label={fullDate}
+                        className="absolute -left-[58px] top-3 z-10 flex h-[50px] w-[50px] flex-col items-center justify-center rounded-full bg-primary text-white shadow-sm ring-4 ring-background"
+                      >
+                        <span aria-hidden="true" className="text-lg font-extrabold leading-none">
+                          {day}
+                        </span>
+                        <span aria-hidden="true" className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.12em] leading-none">
+                          {monthShort}
+                        </span>
+                      </time>
+                      <RetrospectiveExperienceCard experience={e} hideDate />
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           ))}
