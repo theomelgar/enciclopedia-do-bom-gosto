@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { clearLegacySessionStorage, supabase } from "@/lib/supabase-client";
+import { signOutAndClearSession, supabase } from "@/lib/supabase-client";
 import { useSpaceMembers } from "@/hooks/use-space-members";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTheme } from "next-themes";
@@ -63,7 +62,6 @@ function Segmented<T extends string | boolean>({ label, value, options, onChange
 
 export default function PerfilPage() {
   const { data: members, isLoading } = useSpaceMembers();
-  const router = useRouter();
   const { data: me } = useMe();
   const { data: avatar } = useAvatarUrl(!!me?.user.avatarUrl);
   const uploadAvatar = useUploadAvatar();
@@ -100,9 +98,12 @@ export default function PerfilPage() {
 
   async function handleSignOut() {
     setSigningOut(true);
-    clearLegacySessionStorage();
-    await supabase.auth.signOut();
-    router.replace("/login");
+    await signOutAndClearSession();
+    // Recarrega de verdade para descartar o estado em memória (cache da
+    // migração e cache de dados). Navegar sem recarregar mantinha a
+    // sessão antiga viva na memória e gerava loop /login <-> /home
+    // (Theo, 2026-12-30, na PWA instalada).
+    window.location.replace("/login");
   }
 
   async function handleRegisterPasskey() {
