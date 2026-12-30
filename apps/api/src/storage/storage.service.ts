@@ -35,9 +35,14 @@ export class StorageService {
   }
 
   async deleteObject(path: string) {
+    return this.deleteObjects([path]);
+  }
+
+  async deleteObjects(paths: string[]) {
+    if (paths.length === 0) return;
     const { error } = await this.supabase.client.storage
       .from("recommendation-photos")
-      .remove([path]);
+      .remove(paths);
     // Erro precisa aparecer para quem chama decidir (ex.: foto de perfil
     // trata como best-effort e registra; foto de recomendação falha
     // antes de apagar o registro).
