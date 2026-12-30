@@ -92,7 +92,7 @@ export default function PlacePage() {
         {/* Hero só existe quando há foto real — sem cover, tudo cabe numa linha compacta */}
       {cover && (
         <div className="relative h-40 bg-surface">
-          <img src={cover} alt="" className="h-full w-full object-cover" />
+          <img src={cover} alt={`Foto de ${place?.name ?? "local"}`} className="h-full w-full object-cover" />
           <button
             type="button"
             aria-label="Voltar"

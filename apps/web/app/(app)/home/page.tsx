@@ -150,7 +150,7 @@ export default function HomePage() {
               >
                 {photo ? (
                   <>
-                    <img src={photo} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                    <img src={photo} alt={`Foto de ${s.name}`} className="absolute inset-0 h-full w-full object-cover" />
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/60 to-transparent" />
                   </>
                 ) : (
@@ -228,7 +228,7 @@ export default function HomePage() {
               className="relative shrink-0 w-20 h-20 rounded-xl overflow-hidden shadow-sm bg-primary flex items-end"
             >
               {c.coverUrl ? (
-                <img src={c.coverUrl} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                <img src={c.coverUrl} alt={`Foto de capa da coleção ${c.name}`} className="absolute inset-0 h-full w-full object-cover" />
               ) : (
                 <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-white/85">
                   <Folder size={28} strokeWidth={1.25} />

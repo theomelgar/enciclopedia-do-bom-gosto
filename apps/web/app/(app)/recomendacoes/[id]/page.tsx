@@ -259,7 +259,7 @@ function RecommendationDetailContent() {
             <h2 className="font-display text-sm text-neutral uppercase tracking-wide mb-2">Fotos</h2>
             <div className="flex gap-2 flex-wrap">
               {cover ? (
-                <img src={cover} alt="" className="h-32 w-32 rounded-xl object-cover" />
+                <img src={cover} alt={`Foto de ${rec.name}`} className="h-32 w-32 rounded-xl object-cover" />
               ) : (
                 <Skeleton className="h-32 w-32 rounded-xl" />
               )}
@@ -576,7 +576,7 @@ function RecommendationDetailContent() {
                   onClick={() => setLightboxUrl(p.url)}
                   className="block h-32 w-32 overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent"
                 >
-                  <img src={p.url} alt="" className="h-full w-full object-cover hover:opacity-80" />
+                  <img src={p.url} alt={`Foto ${index + 1} de ${rec.name}`} className="h-full w-full object-cover hover:opacity-80" />
                 </button>
                 {confirmDeletePhotoId === p.id ? (
                   <div className="absolute inset-0 rounded-xl bg-black/60 flex items-center justify-center gap-4">

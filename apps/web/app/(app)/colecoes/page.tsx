@@ -49,7 +49,7 @@ export default function ColecoesPage() {
             className="relative flex aspect-square items-end overflow-hidden rounded-xl bg-primary shadow-sm"
           >
             {c.coverUrl ? (
-              <img src={c.coverUrl} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+              <img src={c.coverUrl} alt={`Foto de capa da coleção ${c.name}`} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
             ) : (
               <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center text-white/85">
                 <Folder size={40} strokeWidth={1.25} />
