@@ -8,7 +8,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRetrospective } from "@/hooks/use-retrospective";
+import { useRetrospective, type RetrospectiveExperience } from "@/hooks/use-retrospective";
+import { AvatarPhoto } from "@/components/AvatarPhoto";
+import { ImageIcon } from "lucide-react";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
@@ -19,6 +21,81 @@ const MONTHS = [
   "janeiro", "fevereiro", "março", "abril", "maio", "junho",
   "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
 ];
+
+const VERDICT_LABEL: Record<string, string> = {
+  RECOMMEND: "Recomendo",
+  EMERGENCY_ONLY: "Só em emergência",
+  NOT_RECOMMEND: "Não recomendo",
+};
+
+// Experiência da retrospectiva refeita (Theo, 2026-12-29 às 21:04):
+// o comentário estava "simplesmente jogado, sem conexão nenhuma com a
+// experiência em si". Agora é uma peça só, mais estilizada por ser
+// retrospectiva: foto grande com nome e nota/veredito, abaixo quem
+// viveu com avatar, data (e lugar) e o comentário inteiro como parte
+// da experiência.
+function RetrospectiveExperienceCard({ experience: e }: { experience: RetrospectiveExperience }) {
+  const photo = e.recommendation.photos[0]?.url;
+  const verdict = e.recommendation.verdict ? VERDICT_LABEL[e.recommendation.verdict] : null;
+  const rating = Number(e.rating);
+  const ratingLabel = Number.isFinite(rating)
+    ? rating.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    : null;
+  const date = new Date(e.visitedAt).toLocaleDateString("pt-BR", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  });
+  return (
+    <article className="overflow-hidden rounded-3xl bg-surface shadow-sm ring-1 ring-neutral/10">
+      <Link
+        href={`/recomendacoes/${e.recommendation.id}`}
+        aria-label={e.recommendation.name}
+        className="group relative block h-52 w-full overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent active:scale-[0.99]"
+      >
+        {photo ? (
+          <img
+            src={photo}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center bg-primary/15 pb-10">
+            <ImageIcon aria-hidden="true" size={64} strokeWidth={1.25} className="text-primary-accent/70" />
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+        <p aria-hidden="true" className="absolute bottom-3.5 left-4 right-4 line-clamp-2 font-display text-2xl leading-tight text-white drop-shadow-sm">
+          {e.recommendation.name}
+        </p>
+        {(ratingLabel || verdict) && (
+          <p aria-hidden="true" className="absolute right-3.5 top-3.5 rounded-full bg-white/90 px-3 py-1 text-[13px] font-bold text-neutral-900 shadow-sm">
+            {[ratingLabel ? `★ ${ratingLabel}` : null, verdict].filter(Boolean).join(" · ")}
+          </p>
+        )}
+      </Link>
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex items-center gap-3">
+          <AvatarPhoto url={e.author.avatarUrl} name={e.author.name} sizeClassName="h-10 w-10" />
+          <div className="min-w-0">
+            <p className="truncate font-semibold text-text">{e.author.name} viveu isso</p>
+            <p className="text-sm text-neutral">
+              <time dateTime={e.visitedAt}>{date}</time>
+              {e.place ? ` · ${e.place.name}` : ""}
+            </p>
+          </div>
+        </div>
+        {e.comment && (
+          <blockquote className="whitespace-pre-wrap border-l-2 border-primary-accent/50 pl-3 font-display text-[17px] leading-relaxed text-text">
+            {e.comment}
+          </blockquote>
+        )}
+      </div>
+    </article>
+  );
+}
 
 export default function RetrospectivaPage() {
   const router = useRouter();
@@ -122,22 +199,14 @@ export default function RetrospectivaPage() {
           </section>
 
           {highlights.length > 0 && (
-            <section aria-labelledby="retro-destaques" className="flex flex-col gap-3">
-              <h2 id="retro-destaques" className="font-display text-base text-text">
+            <section aria-labelledby="retro-destaques" className="flex flex-col gap-5">
+              <h2 id="retro-destaques" className="font-display text-2xl text-text">
                 Destaques do ano
               </h2>
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <ul className="flex flex-col gap-5">
                 {highlights.map((e) => (
-                  <li key={e.id} className="flex flex-col gap-1">
-                    <RecommendationCard
-                      recommendation={e.recommendation}
-                      href={`/recomendacoes/${e.recommendation.id}`}
-                    />
-                    {e.comment && (
-                      <blockquote className="whitespace-pre-wrap text-sm text-text">
-                        {e.comment}
-                      </blockquote>
-                    )}
+                  <li key={e.id}>
+                    <RetrospectiveExperienceCard experience={e} />
                   </li>
                 ))}
               </ul>
@@ -145,36 +214,24 @@ export default function RetrospectivaPage() {
           )}
 
           {byMonth.map(([month, experiences]) => (
-            <section key={month} aria-labelledby={`retro-mes-${month}`} className="flex flex-col gap-3">
-              <h2 id={`retro-mes-${month}`} className="font-display text-base capitalize text-text">
-                {MONTHS[month]}
-                <span className="ml-2 text-sm font-normal text-neutral">
+            // Mês bem separado, com respiro antes das experiências
+            // (Theo, 2026-12-29 às 21:04: "mês você coloca mais
+            // separado e aí depois deixa um pulinho").
+            <section key={month} aria-labelledby={`retro-mes-${month}`} className="mt-6 flex flex-col gap-5 border-t border-neutral/15 pt-8">
+              <div>
+                <h2 id={`retro-mes-${month}`} className="font-display text-3xl capitalize text-text">
+                  {MONTHS[month]}
+                </h2>
+                <p className="mt-1 text-sm text-neutral">
                   {experiences.length} {experiences.length === 1 ? "experiência" : "experiências"}
-                </span>
-              </h2>
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                </p>
+                {/* Traço sob o mês discreto, sem ênfase (Theo, 2026-12-29 às 21:04). */}
+                <div aria-hidden="true" className="mt-3 h-px w-10 bg-neutral/25" />
+              </div>
+              <ul className="flex flex-col gap-5">
                 {experiences.map((e) => (
-                  <li key={e.id} className="flex flex-col gap-1">
-                    <RecommendationCard
-                      recommendation={e.recommendation}
-                      href={`/recomendacoes/${e.recommendation.id}`}
-                    />
-                    <p className="text-sm text-neutral">
-                      {new Date(e.visitedAt).toLocaleDateString("pt-BR", {
-                        day: "numeric",
-                        month: "short",
-                        timeZone: "UTC",
-                      })}
-                      {e.place ? ` · ${e.place.name}` : ""}
-                    </p>
-                    {/* Comentário da experiência junto do card (Theo,
-                        2026-12-29 às 20:22: "colocando os comentários
-                        da experiência do item. Não só jogar a foto"). */}
-                    {e.comment && (
-                      <blockquote className="whitespace-pre-wrap text-sm text-text">
-                        {e.comment}
-                      </blockquote>
-                    )}
+                  <li key={e.id}>
+                    <RetrospectiveExperienceCard experience={e} />
                   </li>
                 ))}
               </ul>

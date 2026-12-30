@@ -8,6 +8,7 @@ export interface RetrospectiveExperience {
   rating: string | number;
   comment: string | null;
   place: { id: string; name: string } | null;
+  author: { id: string; name: string; avatarUrl: string | null };
   recommendation: RecommendationCardItem;
 }
 
