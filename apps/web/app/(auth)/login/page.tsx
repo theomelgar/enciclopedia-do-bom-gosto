@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { KeyRound } from "lucide-react";
 import { ensureLegacySessionMigrated, supabase } from "@/lib/supabase-client";
+import {
+  readLastLoginMethod,
+  rememberLoginMethod,
+  type LoginMethod,
+} from "@/lib/last-login-method";
 import { Spinner } from "@/components/Skeleton";
 
 // Fluxo: API_SPEC.md §Auth. Senha é o método primário (sessão simples, sem depender
@@ -21,6 +27,13 @@ export default function LoginPage() {
   const [showMagicLink, setShowMagicLink] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
+  // Último método usado neste navegador: selo oliva no botão e esse botão
+  // como principal, como Render/Supabase (referência de Theo, 2026-12-30).
+  const [lastMethod, setLastMethod] = useState<LoginMethod | null>(null);
+
+  useEffect(() => {
+    setLastMethod(readLastLoginMethod());
+  }, []);
 
   // Primeiro acesso depois da troca para cookies: se ainda houver sessão
   // antiga no localStorage, migra e entra sem pedir login de novo.
@@ -50,6 +63,7 @@ export default function LoginPage() {
       setStatus("error");
       return;
     }
+    rememberLoginMethod("password");
     router.push(safeNextPath());
   }
 
@@ -86,101 +100,161 @@ export default function LoginPage() {
       setStatus("error");
       return;
     }
+    rememberLoginMethod("passkey");
     router.push(safeNextPath());
   }
+
+  const lastUsedBadge = (
+    <span className="absolute -top-2.5 right-3.5 rounded-full bg-olive px-2.5 py-[3px] text-xs font-semibold text-white shadow-[0_0_0_3px_rgb(var(--background))]">
+      Último usado
+    </span>
+  );
+  const primaryButton =
+    "flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] border border-primary bg-primary text-[15px] font-semibold text-white disabled:opacity-60";
+  const secondaryButton =
+    "flex h-[52px] w-full items-center justify-center gap-2 rounded-[14px] border border-neutral/75 bg-surface text-[15px] font-semibold text-text disabled:opacity-60";
+  const inputClass =
+    "h-12 w-full rounded-[14px] border border-neutral/75 bg-surface px-4 text-[15px] text-text placeholder:text-neutral";
+
   return (
-    <main id="conteudo" tabIndex={-1} className="min-h-screen flex flex-col items-center justify-center p-6 gap-6 bg-background">
-      <h1 className="font-display text-2xl text-primary-accent">Enciclopédia do Bom Gosto</h1>
+    <main
+      id="conteudo"
+      tabIndex={-1}
+      className="mx-auto flex min-h-screen w-full max-w-[390px] flex-col gap-4 bg-background px-7 pb-7 pt-[72px]"
+    >
+      {/* Marca como na navbar hoje, só maior e centrada: "Enciclopédia do"
+          pequeno em caixa alta espaçada sobre "Bom Gosto." em Fraunces,
+          três Os e ponto na mesma cor. Referência de Theo, 2026-12-30. */}
+      <h1 className="text-center leading-none">
+        <span className="block text-xs font-medium uppercase tracking-[0.18em] text-neutral">
+          Enciclopédia do
+        </span>
+        <span className="mt-1.5 block font-display text-[54px] font-bold leading-none tracking-tight text-text">
+          B<span className="text-primary-accent">o</span>m G
+          <span className="text-primary-accent">o</span>st
+          <span className="text-primary-accent">o</span>
+          <span className="text-primary-accent">.</span>
+        </span>
+      </h1>
+      <p className="mb-7 text-center text-sm text-neutral">
+        Registre tudo o que você ama.
+      </p>
 
       {status === "sent" ? (
         <p role="status" className="text-center text-text">
           Link enviado pra <strong>{email}</strong>. Confira sua caixa de entrada.
         </p>
       ) : !showMagicLink ? (
-        <form onSubmit={handlePasswordLogin} className="flex flex-col gap-3 w-full max-w-sm">
-          <button
-            type="button"
-            onClick={handlePasskeyLogin}
-            disabled={status === "sending"}
-            className="rounded-xl bg-surface text-text py-3 font-medium border border-neutral/75 disabled:opacity-60"
-          >
-            Entrar com passkey
-          </button>
-          <div className="text-center text-neutral text-xs">ou</div>
-          <label className="sr-only" htmlFor="login-email">E-mail</label>
-          <input
-            id="login-email"
-            type="email"
-            autoComplete="email"
-            required
-            placeholder="seu@email.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
-          />
-          <label className="sr-only" htmlFor="login-password">Senha</label>
-          <input
-            id="login-password"
-            type="password"
-            autoComplete="current-password"
-            required
-            placeholder="Senha"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
-          />
-          <button
-            type="submit"
-            disabled={status === "sending"}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white py-3 font-medium disabled:opacity-60"
-          >
-            {status === "sending" && <Spinner />}{status === "sending" ? "Entrando..." : "Entrar"}
-          </button>
-          {status === "error" && <p role="alert" className="text-destructive text-sm">{error}</p>}
-          <button
-            type="button"
-            onClick={() => { setShowMagicLink(true); setStatus("idle"); setError(""); }}
-            className="min-h-11 text-sm text-primary-accent"
-          >
-            ou receba um link por e-mail
-          </button>
+        <form onSubmit={handlePasswordLogin} className="flex flex-col gap-4">
+          <div className="relative flex">
+            <button
+              type="button"
+              onClick={handlePasskeyLogin}
+              disabled={status === "sending"}
+              className={lastMethod === "passkey" ? primaryButton : secondaryButton}
+            >
+              <KeyRound size={18} aria-hidden="true" />
+              Entrar com passkey
+            </button>
+            {lastMethod === "passkey" && lastUsedBadge}
+          </div>
+          <div className="flex items-center gap-3 text-xs text-neutral" aria-hidden="true">
+            <span className="h-px flex-1 bg-neutral/75" />
+            ou com e-mail
+            <span className="h-px flex-1 bg-neutral/75" />
+          </div>
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text">
+            E-mail
+            <input
+              id="login-email"
+              type="email"
+              autoComplete="email"
+              required
+              placeholder="seu@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text">
+            Senha
+            <input
+              id="login-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              placeholder="Sua senha"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <div className="h-1" aria-hidden="true" />
+          <div className="relative flex">
+            <button
+              type="submit"
+              disabled={status === "sending"}
+              className={lastMethod === null || lastMethod === "password" ? primaryButton : secondaryButton}
+            >
+              {status === "sending" && <Spinner />}
+              {status === "sending" ? "Entrando..." : "Entrar com senha"}
+            </button>
+            {lastMethod === "password" && lastUsedBadge}
+          </div>
+          {status === "error" && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          <div className="relative flex">
+            <button
+              type="button"
+              onClick={() => { setShowMagicLink(true); setStatus("idle"); setError(""); }}
+              className="h-11 w-full text-sm font-medium text-primary-accent"
+            >
+              Receber link por e-mail
+            </button>
+            {lastMethod === "magic-link" && lastUsedBadge}
+          </div>
           <button
             type="button"
             onClick={handleForgotPassword}
-            className="min-h-11 text-sm text-neutral"
+            className="h-11 text-sm font-medium text-neutral"
           >
-            esqueci minha senha
+            Esqueci minha senha
           </button>
         </form>
       ) : (
-        <form onSubmit={handleMagicLink} className="flex flex-col gap-3 w-full max-w-sm">
-          <label className="sr-only" htmlFor="magic-email">E-mail</label>
-          <input
-            id="magic-email"
-            type="email"
-            autoComplete="email"
-            required
-            placeholder="seu@email.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="min-h-11 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
-          />
-          <button
-            type="submit"
-            disabled={status === "sending"}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-white py-3 font-medium disabled:opacity-60"
-          >
-            {status === "sending" && <Spinner />}{status === "sending" ? "Enviando..." : "Entrar com link mágico"}
-          </button>
+        <form onSubmit={handleMagicLink} className="flex flex-col gap-4">
+          <label className="flex flex-col gap-1.5 text-[13px] font-medium text-text">
+            E-mail
+            <input
+              id="magic-email"
+              type="email"
+              autoComplete="email"
+              required
+              placeholder="seu@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={inputClass}
+            />
+          </label>
+          <div className="relative flex">
+            <button
+              type="submit"
+              disabled={status === "sending"}
+              className={lastMethod === "magic-link" ? primaryButton : secondaryButton}
+            >
+              {status === "sending" && <Spinner />}
+              {status === "sending" ? "Enviando..." : "Entrar com link mágico"}
+            </button>
+            {lastMethod === "magic-link" && lastUsedBadge}
+          </div>
           {status === "error" && (
-            <p role="alert" className="text-destructive text-sm">Não deu certo — tenta de novo.</p>
+            <p role="alert" className="text-sm text-destructive">Não deu certo — tenta de novo.</p>
           )}
           <button
             type="button"
             onClick={() => { setShowMagicLink(false); setStatus("idle"); }}
-            className="min-h-11 text-sm text-neutral"
+            className="h-11 text-sm font-medium text-neutral"
           >
-            voltar pro login com senha
+            Voltar pro login com senha
           </button>
         </form>
       )}
