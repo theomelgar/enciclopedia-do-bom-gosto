@@ -78,13 +78,14 @@ function RetrospectiveExperienceCard({
           </div>
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-        {/* Destaque na base de hoje (Theo, 2026-12-29 às 21:27-21:31):
-            título sem pílula dentro da imagem, nome dentro também,
-            nota e veredito fora da imagem e fora de pílula, embaixo
-            da foto. Nada de data ou caixa inventadas no simulado. */}
+        {/* Destaque na base exata de produção (print de Theo,
+            2026-12-29 às 21:33): título em pílula bordô no topo da
+            imagem e nome embaixo dela, como hoje. Só desce a
+            avaliação e o veredito para fora da imagem, sem pílula.
+            Nada mais muda. */}
         {highlightLabel ? (
           <>
-            <p aria-hidden="true" className="absolute left-4 right-4 top-3.5 line-clamp-1 font-display text-xl font-bold leading-tight text-white drop-shadow-md">
+            <p className="absolute left-3.5 top-3.5 rounded-full bg-primary px-4 py-1.5 font-display text-lg font-bold text-white shadow-sm">
               {highlightLabel}
             </p>
             <p aria-hidden="true" className="absolute bottom-3.5 left-4 right-4 line-clamp-2 font-display text-xl leading-tight text-white drop-shadow-sm">
