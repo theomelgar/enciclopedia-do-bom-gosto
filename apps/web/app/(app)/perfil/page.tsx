@@ -141,7 +141,7 @@ export default function PerfilPage() {
             ref={avatarInputRef}
             aria-label="Editar foto de perfil"
             type="file"
-            accept="image/*"
+            accept="image/*,.heic,.heif"
             className="sr-only"
             disabled={uploadAvatar.isPending}
             onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadAvatar.mutate(f); e.target.value = ""; }}

@@ -2,16 +2,17 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiClient } from "@/lib/api-client";
 import { supabase } from "@/lib/supabase-client";
+import { preparePhoto } from "@/lib/compress-photo";
 
 export function useUploadAvatar() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (file: File) => {
-      const ext = file.name.split(".").pop();
+      const compressed = await preparePhoto(file);
       const { path, token } = await apiClient.post<{
         uploadUrl: string; path: string; token: string;
-      }>("/storage/sign-upload", { fileName: `avatar.${ext}`, contentType: file.type });
-      await supabase.storage.from("recommendation-photos").uploadToSignedUrl(path, token, file);
+      }>("/storage/sign-upload", { fileName: "avatar.jpg", contentType: "image/jpeg" });
+      await supabase.storage.from("recommendation-photos").uploadToSignedUrl(path, token, compressed, { contentType: "image/jpeg" });
       await apiClient.patch("/auth/me", { avatarUrl: path });
       return path;
     },

@@ -613,14 +613,14 @@ function RecommendationDetailContent() {
               className="w-32 h-32 rounded-xl border border-neutral/75 bg-surface flex items-center justify-center text-primary-accent cursor-pointer focus-within:ring-2 focus-within:ring-primary-accent focus-within:ring-offset-2"
             >
               {uploadPhoto.isPending ? (
-                <span role="status" aria-label="Enviando foto" className="w-5 h-5 border-2 border-primary-accent border-t-transparent rounded-full animate-spin" />
+                <span role="status" className="flex flex-col items-center gap-2 text-sm"><span aria-hidden="true" className="w-5 h-5 border-2 border-primary-accent border-t-transparent rounded-full animate-spin" />Enviando…</span>
               ) : (
                 <span aria-hidden="true" className="text-2xl">+</span>
               )}
               <input
                 aria-label={`Adicionar foto de ${rec.name}`}
                 type="file"
-                accept="image/*"
+                accept="image/*,.heic,.heif"
                 className="sr-only"
                 disabled={uploadPhoto.isPending}
                 onChange={(e) => {
