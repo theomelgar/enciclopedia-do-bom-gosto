@@ -158,7 +158,7 @@ function RetrospectiveExperienceCard({
           </div>
         </div>
         {e.comment && (
-          <blockquote className={`whitespace-pre-wrap border-l-2 border-primary-accent/50 pl-3 font-display text-[17px] leading-relaxed text-text ${highlightLabel ? "line-clamp-3" : ""}`}>
+          <blockquote className="whitespace-pre-wrap border-l-2 border-primary-accent/50 pl-3 font-display text-[17px] leading-relaxed text-text">
             {e.comment}
           </blockquote>
         )}
