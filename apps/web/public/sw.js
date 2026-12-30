@@ -1,8 +1,8 @@
 // PWA instalável (Theo, 2026-12-29): service worker mínimo.
 // Só cacheia o shell público (ícones/manifest/llms) e páginas já visitadas
 // como fallback offline; API e autenticação nunca são cacheadas.
-const CACHE = "bom-gosto-v1";
-const SHELL = ["/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE = "bom-gosto-v2";
+const SHELL = ["/manifest.json", "/icon", "/icon-192", "/apple-icon"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
 });

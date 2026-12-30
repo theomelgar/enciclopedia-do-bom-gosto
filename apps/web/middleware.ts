@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseCookieOptions } from "@/lib/supabase-cookie-options";
 
-const PUBLIC_PATHS = new Set(["/login", "/callback", "/update-password"]);
+const PUBLIC_PATHS = new Set(["/login", "/callback", "/update-password", "/icon", "/icon-192", "/apple-icon"]);
 
 function redirectWithSessionCookies(
   request: NextRequest,
