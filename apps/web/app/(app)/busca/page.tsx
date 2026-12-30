@@ -95,11 +95,41 @@ function BuscaContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const collectionId = searchParams.get("collectionId") ?? undefined;
-  const [categoryId, setCategoryId] = useState<string | undefined>(
-    searchParams.get("categoryId") ?? undefined,
-  );
+  // A URL é a fonte de verdade de q, mode, sort e categoryId (Theo,
+  // 2026-12-30): filtrar, abrir um item e voltar restaura a busca como
+  // estava. Valores lidos são validados, padrões são omitidos da URL e
+  // collectionId é preservado. O texto digitado fica em estado local e
+  // só sincroniza de volta quando a URL muda por fora (voltar/avançar),
+  // para o campo nunca travar nem perder letras ao digitar.
+  const categoryId = searchParams.get("categoryId")?.trim() || undefined;
   const { data: categories, isLoading: categoriesLoading } = useRecommendationCategories("");
-  const [q, setQ] = useState(searchParams.get("q") ?? "");
+  const qParam = searchParams.get("q") ?? "";
+  const [q, setQ] = useState(qParam);
+  const lastUrlQ = useRef(qParam);
+  useEffect(() => {
+    if (qParam !== lastUrlQ.current) {
+      lastUrlQ.current = qParam;
+      setQ(qParam);
+    }
+  }, [qParam]);
+  function updateParams(patch: {
+    q?: string;
+    mode?: "all" | "recommendations" | "places";
+    sort?: "recent" | "rating_desc" | "rating_asc" | "experiences_desc" | "experiences_asc";
+    categoryId?: string;
+  }) {
+    const params = new URLSearchParams(searchParams.toString());
+    const apply = (key: string, value: string | undefined, isDefault: boolean) => {
+      if (value === undefined || value === "" || isDefault) params.delete(key);
+      else params.set(key, value);
+    };
+    if ("q" in patch) apply("q", patch.q, false);
+    if ("mode" in patch) apply("mode", patch.mode, patch.mode === "all");
+    if ("sort" in patch) apply("sort", patch.sort, patch.sort === "recent");
+    if ("categoryId" in patch) apply("categoryId", patch.categoryId, false);
+    const qs = params.toString();
+    router.replace(`/busca${qs ? `?${qs}` : ""}`, { scroll: false });
+  }
   const searchInputRef = useRef<HTMLInputElement>(null);
   // Foco automático ao abrir a Busca (decisão de Theo em 2026-12-29 às
   // 22:32), sem abrir o teclado virtual indevido no celular: só foca
@@ -117,16 +147,22 @@ function BuscaContent() {
   // ("E você não colocou todas as ordenações que tinham anteriormente").
   // Valores conferidos no histórico do código (SORT_OPTIONS antigo):
   // recent, experiences_desc, experiences_asc, rating_desc, rating_asc.
-  const [sort, setSort] = useState<
-    "recent" | "rating_desc" | "rating_asc" | "experiences_desc" | "experiences_asc"
-  >("recent");
+  const sortParam = searchParams.get("sort");
+  const sort = (
+    ["recent", "rating_desc", "rating_asc", "experiences_desc", "experiences_asc"] as const
+  ).includes(sortParam as never)
+    ? (sortParam as "recent" | "rating_desc" | "rating_asc" | "experiences_desc" | "experiences_asc")
+    : "recent";
   const recQuery = useInfiniteRecommendations({ q, collectionId, categoryId, sort, limit: SEARCH_PAGE_SIZE });
   const { data, isLoading, isFetching, isPlaceholderData, error, refetch } = recQuery;
   const recItems = data?.pages.flatMap((page) => page.items) ?? [];
   // Locais na busca (decisão de Theo, 2026-12-29): Recommendation continua
   // sendo a raiz; Place aparece como resultado próprio, distinguido, e
   // agrupado por localização para dar para "ver por localização".
-  const [mode, setMode] = useState<"all" | "recommendations" | "places">("all");
+  const modeParam = searchParams.get("mode");
+  const mode = (["all", "recommendations", "places"] as const).includes(modeParam as never)
+    ? (modeParam as "all" | "recommendations" | "places")
+    : "all";
   const placesQuery = useInfinitePlaces(q);
   const places = placesQuery.data?.pages.flatMap((page) => page.items) ?? [];
   const showRecommendations = mode !== "places";
@@ -157,18 +193,22 @@ function BuscaContent() {
 
   return (
     <main id="conteudo" tabIndex={-1} className="min-h-screen p-4 flex flex-col gap-4">
-      {/* Título da tela visível no conteúdo (feedback de Theo em
-          2026-12-29 às 19:12: orientação de onde a pessoa está). */}
-      <h1 className="font-display text-xl text-text">Buscar</h1>
+      {/* Tela da barra de navegação não tem seta de voltar (Theo,
+          2026-12-30): a barra já diz onde a pessoa está. O h1 fica só
+          para leitor de tela. */}
+      <h1 className="sr-only">Buscar</h1>
       <header className="flex items-center gap-2">
-        <button type="button" aria-label="Voltar" onClick={() => router.back()} className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-2xl"><span aria-hidden="true">←</span></button>
         <input
           ref={searchInputRef}
           aria-label="Buscar recomendações e locais"
           enterKeyHint="search"
           type="search"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => {
+            setQ(e.target.value);
+            lastUrlQ.current = e.target.value;
+            updateParams({ q: e.target.value });
+          }}
           placeholder="Buscar recomendações e locais..."
           className="min-h-11 flex-1 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
         />
@@ -209,7 +249,7 @@ function BuscaContent() {
               key={value}
               type="button"
               aria-pressed={mode === value}
-              onClick={() => setMode(value)}
+              onClick={() => updateParams({ mode: value })}
               className={`min-h-11 flex-1 rounded-full border px-3 text-sm active:scale-[0.98] ${
                 mode === value
                   ? "bg-primary font-semibold text-white border-primary"
@@ -250,10 +290,10 @@ function BuscaContent() {
                     key={value}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => setSort(value)}
+                    onClick={() => updateParams({ sort: value })}
                     className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-sm active:scale-[0.98] ${
                       active
-                        ? "bg-primary font-semibold text-white"
+                        ? "bg-olive font-semibold text-white"
                         : "border border-neutral/75 bg-surface text-text"
                     }`}
                   >
@@ -293,10 +333,10 @@ function BuscaContent() {
                         ? `Categoria ${c.name}, selecionada. Toque para limpar o filtro`
                         : `Filtrar pela categoria ${c.name}`
                     }
-                    onClick={() => setCategoryId(active ? undefined : c.id)}
+                    onClick={() => updateParams({ categoryId: active ? undefined : c.id })}
                     className={`flex min-h-11 shrink-0 items-center rounded-full border px-4 text-sm active:scale-[0.98] ${
                       active
-                        ? "bg-primary font-semibold text-white border-primary"
+                        ? "bg-olive font-semibold text-white border-olive"
                         : "bg-surface text-text border-neutral/75"
                     }`}
                   >
@@ -313,7 +353,7 @@ function BuscaContent() {
           esmaecidos) até os novos chegarem. */}
       {showRecommendations && (
         <section aria-labelledby="busca-recomendacoes" className="flex flex-col gap-3">
-          <h2 id="busca-recomendacoes" className="font-display text-base text-text">
+          <h2 id="busca-recomendacoes" className="font-display text-lg text-text">
             Recomendações
           </h2>
           {isLoading && !data && <RecommendationCardsSkeleton />}
@@ -338,7 +378,7 @@ function BuscaContent() {
               actionLabel={q.trim() ? `Criar "${q.trim()}"` : "Criar recomendação"}
               onAction={() => openQuickAdd({ initialName: q.trim() || undefined })}
               secondaryLabel={categoryId ? "Limpar filtro de categoria" : undefined}
-              onSecondary={categoryId ? () => setCategoryId(undefined) : undefined}
+              onSecondary={categoryId ? () => updateParams({ categoryId: undefined }) : undefined}
             />
           )}
           <ul
@@ -363,7 +403,7 @@ function BuscaContent() {
 
       {showPlaces && (
         <section aria-labelledby="busca-locais" className="flex flex-col gap-3">
-          <h2 id="busca-locais" className="font-display text-base text-text">
+          <h2 id="busca-locais" className="font-display text-lg text-text">
             Locais
           </h2>
           {placesQuery.isLoading && !placesQuery.data && (
@@ -392,7 +432,7 @@ function BuscaContent() {
           <div aria-busy={placesQuery.isFetching} className="flex flex-col gap-4">
             {placeGroups.map((group) => (
               <section key={group.label} aria-label={`Locais em ${group.label}`} className="flex flex-col gap-2">
-                <h3 className="text-sm font-medium text-neutral">{group.label}</h3>
+                <h3 className="text-sm font-medium text-olive-accent">{group.label}</h3>
                 <ul className="flex flex-col gap-2">
                   {group.places.map((place) => {
                     const count = place._count.recommendations;
@@ -406,7 +446,7 @@ function BuscaContent() {
                           aria-label={`Local ${place.name}${location ? `, ${location}` : ""}, ${count === 0 ? "nenhuma recomendação vinculada" : `${count} ${count === 1 ? "recomendação" : "recomendações"}`}`}
                           className="flex min-h-11 items-center gap-3 rounded-xl border border-neutral/20 bg-surface px-4 py-3 active:scale-[0.99]"
                         >
-                          <MapPin size={18} aria-hidden="true" className="shrink-0 text-primary-accent" />
+                          <MapPin size={18} aria-hidden="true" className="shrink-0 text-olive-accent" />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate font-medium text-text">{place.name}</span>
                             {location && <span className="block truncate text-sm text-neutral">{location}</span>}
@@ -443,7 +483,7 @@ export default function BuscaPage() {
         // Tudo/Recomendações/Locais são conhecidos); skeleton só nos
         // resultados. Feedback de Theo em 2026-12-29 às 19:18.
         <main id="conteudo" tabIndex={-1} className="min-h-screen p-4 flex flex-col gap-4">
-          <h1 className="font-display text-xl text-text">Buscar</h1>
+          <h1 className="sr-only">Buscar</h1>
           <input
             aria-label="Buscar recomendações e locais"
             type="search"

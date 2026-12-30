@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCollections } from "@/hooks/use-collections";
 import { useCreateCollection } from "@/hooks/use-create-collection";
 import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
+import { EmptyState } from "@/components/EmptyState";
 import { Plus, Folder } from "lucide-react";
 import { CollectionCardsSkeleton, Spinner } from "@/components/Skeleton";
 import { Dialog } from "@/components/Dialog";
@@ -26,9 +27,10 @@ export default function ColecoesPage() {
 
   return (
     <main id="conteudo" tabIndex={-1} className="min-h-screen bg-background">
+      {/* Tela da barra de navegação não tem seta de voltar (Theo,
+          2026-12-30): a barra já diz onde a pessoa está. */}
       <header className="flex items-center gap-3 p-4">
-        <Link href="/home" aria-label="Voltar" className="inline-flex h-11 w-11 items-center justify-center text-xl text-text"><span aria-hidden="true">←</span></Link>
-        <h1 className="flex-1 font-serif text-xl text-text">Coleções</h1>
+        <h1 className="flex-1 font-display text-3xl text-text">Coleções</h1>
         <button
            aria-label="Nova coleção"
            onClick={() => setCreating(true)}
@@ -42,12 +44,21 @@ export default function ColecoesPage() {
        {error && !data && <div className="p-4"><ErrorState message="Não deu pra carregar suas coleções. Confira sua conexão e tente de novo." onRetry={() => refetch()} /></div>}
        {error && data && <div className="px-4 pt-4"><StaleDataNotice onRetry={() => refetch()} /></div>}
 
+      {data && data.items.length === 0 && (
+        <div className="p-4">
+          <EmptyState
+            message="Nenhuma coleção ainda. Quer criar a primeira?"
+            actionLabel="Nova coleção"
+            onAction={() => setCreating(true)}
+          />
+        </div>
+      )}
       <ul aria-label="Suas coleções" className="grid grid-cols-2 gap-3 p-4">
         {data?.items.map((c) => (
           <li key={c.id}>
           <Link
             href={`/colecao/${c.id}`}
-            className="relative flex aspect-square items-end overflow-hidden rounded-xl bg-primary shadow-sm"
+            className="relative flex aspect-square items-end overflow-hidden rounded-xl bg-olive shadow-sm"
           >
             {c.coverUrl ? (
               <img src={c.coverUrl} alt={`Foto de capa da coleção ${c.name}`} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
@@ -57,7 +68,7 @@ export default function ColecoesPage() {
               </span>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-            <span className="relative z-10 truncate p-2 font-serif text-sm text-white">
+            <span className="relative z-10 truncate p-2 font-display text-sm text-white">
               {c.name}
             </span>
           </Link>

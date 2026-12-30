@@ -12,7 +12,7 @@ export interface NavItem {
 // Início/Buscar + "+" central + Coleções/Perto (5 alvos); o Perfil fica no
 // avatar do topo no mobile e no rodapé da Sidebar no desktop.
 export const NAV_ITEMS: NavItem[] = [
-  { key: "home", label: "Início", href: "/home", icon: Home, match: (p) => p === "/home" },
+  { key: "home", label: "Início", href: "/home", icon: Home, match: (p) => p === "/home" || p.startsWith("/retrospectiva") },
   { key: "busca", label: "Buscar", href: "/busca", icon: Search, match: (p) => p.startsWith("/busca") },
   {
     key: "colecoes",

@@ -219,7 +219,7 @@ function RecommendationDetailContent() {
             <div className="flex-1 min-w-0">
               <h1 className="font-display text-xl text-text truncate">{rec.name}</h1>
               {fromCollectionName && (
-                <p className="text-xs text-neutral">em: {decodeURIComponent(fromCollectionName)}</p>
+                <p className="text-xs text-olive-accent">em: {decodeURIComponent(fromCollectionName)}</p>
               )}
             </div>
             <Skeleton className="h-11 w-11 shrink-0 rounded-full" />
@@ -315,7 +315,7 @@ function RecommendationDetailContent() {
           <div className="flex-1 min-w-0">
             <h1 className="font-display text-xl text-text truncate">{rec.name}</h1>
             {fromCollectionName && (
-              <p className="text-xs text-neutral">em: {decodeURIComponent(fromCollectionName)}</p>
+              <p className="text-xs text-olive-accent">em: {decodeURIComponent(fromCollectionName)}</p>
             )}
           </div>
           <button type="button" aria-label={`Compartilhar ${rec.name}`} aria-busy={createShareCode.isPending || undefined} onClick={handleShare} className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-primary-accent">

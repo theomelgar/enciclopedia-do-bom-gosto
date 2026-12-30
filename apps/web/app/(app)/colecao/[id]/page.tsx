@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useRecommendations } from "@/hooks/use-recommendations";
@@ -16,7 +16,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { openQuickAdd } from "@/lib/quick-add";
 import { RecommendationCard } from "@/components/RecommendationCard";
 import { RecommendationCardsSkeleton, Skeleton, Spinner } from "@/components/Skeleton";
-import { Pencil, Trash2, Check, X, Plus } from "lucide-react";
+import { Pencil, Trash2, Check, X, Plus, ArrowLeft } from "lucide-react";
 import { Dialog, DialogCloseButton } from "@/components/Dialog";
 
 export default function ColecaoDetailPage() {
@@ -65,18 +65,28 @@ export default function ColecaoDetailPage() {
   }
 
   function handleDelete() {
-    deleteCollection.mutate(id, { onSuccess: () => router.push("/colecoes") });
+    deleteCollection.mutate(id, { onSuccess: () => router.replace("/colecoes") });
   }
 
-  // coleção atual sempre primeiro no scroll — nunca perder de vista onde você está
-  const orderedCollections = all?.items
-    ? [...all.items].sort((a, b) => (a.id === id ? -1 : b.id === id ? 1 : 0))
-    : [];
+  // Chips em ordem fixa (Theo, 2026-12-30): a atual não pula para o
+  // primeiro lugar; a fileira rola até ela, centrada, para a pessoa
+  // não se perder. Trocar de coleção usa replace, sem empilhar
+  // histórico a cada chip.
+  const orderedCollections = all?.items ?? [];
+  const currentChipRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    currentChipRef.current?.scrollIntoView({ inline: "center", block: "nearest" });
+  }, [id, orderedCollections.length]);
+
+  function handleBack() {
+    if (window.history.length > 1) router.back();
+    else router.replace("/colecoes");
+  }
 
   return (
     <main id="conteudo" tabIndex={-1} className="min-h-screen bg-background">
       <header className="flex items-center gap-3 p-4">
-        <Link href="/colecoes" aria-label="Voltar para coleções" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-xl text-text"><span aria-hidden="true">←</span></Link>
+        <button type="button" onClick={handleBack} aria-label="Voltar" className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-text"><ArrowLeft size={22} aria-hidden="true" /></button>
         {editing ? (
           <div className="flex flex-1 items-center gap-2">
             <input
@@ -96,7 +106,15 @@ export default function ColecaoDetailPage() {
         ) : (
           <>
             {collection ? (
-              <h1 className="flex-1 font-serif text-xl text-text truncate">{collection.name}</h1>
+              <div className="min-w-0 flex-1">
+                <h1 className="truncate font-display text-2xl text-text">{collection.name}</h1>
+                {ready && (
+                  <p className="text-sm text-olive-accent">
+                    {collection.recommendations.length}{" "}
+                    {collection.recommendations.length === 1 ? "recomendação" : "recomendações"}
+                  </p>
+                )}
+              </div>
             ) : (
               <Skeleton className="h-7 flex-1" />
             )}
@@ -114,8 +132,9 @@ export default function ColecaoDetailPage() {
         )}
       </header>
 
-      {/* scroll lateral de todas as coleções — a atual sempre em 1º.
-          Filtro estável: vindo da lista, os chips já estão lidos e não
+      {/* scroll lateral de todas as coleções, em ordem fixa, com a
+          atual em oliva e centrada pela rolagem automática. Filtro
+          estável: vindo da lista, os chips já estão lidos e não
           voltam a skeleton enquanto o conteúdo carrega. */}
       <nav aria-label="Suas coleções" className="flex gap-3 overflow-x-auto px-4 pb-4">
         {collectionsLoading &&
@@ -125,10 +144,12 @@ export default function ColecaoDetailPage() {
         {orderedCollections.map((c) => (
           <Link
             key={c.id}
+            ref={c.id === id ? currentChipRef : undefined}
             href={`/colecao/${c.id}`}
+            replace
             aria-current={c.id === id ? "page" : undefined}
             className={`flex min-h-11 flex-shrink-0 items-center rounded-full px-4 py-1.5 text-sm ${
-              c.id === id ? "bg-primary text-white" : "bg-surface text-text border border-neutral/75"
+              c.id === id ? "bg-olive font-semibold text-white" : "bg-surface text-text border border-neutral/75"
             }`}
           >
             {c.name}
