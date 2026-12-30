@@ -80,7 +80,13 @@ function RetrospectiveExperienceCard({
           {e.recommendation.name}
         </p>
         {(ratingLabel || verdict) && (
-          <p aria-hidden="true" className="absolute right-3.5 top-3.5 rounded-full bg-white/90 px-3 py-1 text-[13px] font-bold text-neutral-900 shadow-sm">
+          {/* Classificação legível nos dois temas (Theo, 2026-12-29
+              às 21:18: no escuro não dava pra ler). text-neutral-900
+              não existe com a paleta customizada (neutral é cor
+              única), então o texto herdava o claro do tema escuro
+              sobre a pílula branca. Cor escura explícita sobre
+              branco: contraste ~17,9:1. */}
+          <p aria-hidden="true" className="absolute right-3.5 top-3.5 rounded-full bg-white px-3 py-1 text-[13px] font-bold text-[#1c1613] shadow-sm">
             {[ratingLabel ? `★ ${ratingLabel}` : null, verdict].filter(Boolean).join(" · ")}
           </p>
         )}
