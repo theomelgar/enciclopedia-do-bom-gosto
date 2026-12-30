@@ -1,4 +1,4 @@
-import { supabase } from "./supabase-client";
+import { ensureLegacySessionMigrated, supabase } from "./supabase-client";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3333/v1";
 
@@ -17,6 +17,7 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  await ensureLegacySessionMigrated();
   const { data } = await supabase.auth.getSession();
   const token = data.session?.access_token;
 

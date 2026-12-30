@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase-client";
+import { clearLegacySessionStorage, supabase } from "@/lib/supabase-client";
 import { useSpaceMembers } from "@/hooks/use-space-members";
 import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
@@ -56,6 +56,7 @@ export default function PerfilPage() {
 
   async function handleSignOut() {
     setSigningOut(true);
+    clearLegacySessionStorage();
     await supabase.auth.signOut();
     router.replace("/login");
   }
