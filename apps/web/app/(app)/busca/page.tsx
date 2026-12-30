@@ -100,6 +100,16 @@ function BuscaContent() {
   );
   const { data: categories, isLoading: categoriesLoading } = useRecommendationCategories("");
   const [q, setQ] = useState(searchParams.get("q") ?? "");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  // Foco automático ao abrir a Busca (decisão de Theo em 2026-12-29 às
+  // 22:32), sem abrir o teclado virtual indevido no celular: só foca
+  // quando o ponteiro principal é preciso (mouse/trackpad). No toque, a
+  // pessoa vê a descoberta e toca no campo se quiser digitar.
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) {
+      searchInputRef.current?.focus();
+    }
+  }, []);
 
   // Ordenação mora na Busca, não na Home (decisão de Theo em 2026-12-29
   // às 19:20), com TODAS as cinco ordenações do seletor antigo da Home:
@@ -153,6 +163,7 @@ function BuscaContent() {
       <header className="flex items-center gap-2">
         <button type="button" aria-label="Voltar" onClick={() => router.back()} className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-2xl"><span aria-hidden="true">←</span></button>
         <input
+          ref={searchInputRef}
           aria-label="Buscar recomendações e locais"
           enterKeyHint="search"
           type="search"
@@ -160,7 +171,6 @@ function BuscaContent() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar recomendações e locais..."
           className="min-h-11 flex-1 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
-          autoFocus
         />
       </header>
       <p
