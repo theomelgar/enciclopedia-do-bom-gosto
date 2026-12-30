@@ -1,12 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabase } from "@/lib/supabase-client";
+import { ensureLegacySessionMigrated, supabase } from "@/lib/supabase-client";
 import { Spinner } from "@/components/Skeleton";
 
 // Fluxo: API_SPEC.md §Auth. Senha é o método primário (sessão simples, sem depender
 // de deliverability de e-mail); magic link segue como opção secundária.
+function safeNextPath(): string {
+  const next = new URLSearchParams(window.location.search).get("next");
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/home";
+  if (["/login", "/callback", "/update-password"].includes(next.split("?")[0])) return "/home";
+  return next;
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -14,6 +21,18 @@ export default function LoginPage() {
   const [showMagicLink, setShowMagicLink] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [error, setError] = useState("");
+
+  // Primeiro acesso depois da troca para cookies: se ainda houver sessão
+  // antiga no localStorage, migra e entra sem pedir login de novo.
+  useEffect(() => {
+    let cancelled = false;
+    ensureLegacySessionMigrated().then((session) => {
+      if (!cancelled && session) router.replace(safeNextPath());
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   async function handlePasswordLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -25,7 +44,7 @@ export default function LoginPage() {
       setStatus("error");
       return;
     }
-    router.push("/home");
+    router.push(safeNextPath());
   }
 
   async function handleForgotPassword() {
@@ -61,7 +80,7 @@ export default function LoginPage() {
       setStatus("error");
       return;
     }
-    router.push("/home");
+    router.push(safeNextPath());
   }
   return (
     <main id="conteudo" tabIndex={-1} className="min-h-screen flex flex-col items-center justify-center p-6 gap-6 bg-background">

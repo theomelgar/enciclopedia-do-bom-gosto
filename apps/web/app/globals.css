@@ -10,6 +10,9 @@
    --surface: 243 234 224;
    --neutral: 107 97 88;
    --success: 107 143 113;
+   --amber: 160 70 10;
+   --amber-soft: 252 211 77;
+   --amber-soft-text: 69 26 3;
    --destructive: 181 83 83;
    --destructive-bg: 181 83 83;
    --text: 43 35 32;
@@ -23,6 +26,9 @@
    --surface: 43 32 25;
    --neutral: 168 156 146;
    --success: 130 172 136;
+   --amber: 251 191 36;
+   --amber-soft: 252 211 77;
+   --amber-soft-text: 69 26 3;
    --destructive: 204 115 115;
    --destructive-bg: 193 84 84;
    --text: 243 234 224;

@@ -11,7 +11,7 @@ import {
   useDeleteCollection,
   useAddRecommendationToCollection,
 } from "@/hooks/use-collections";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
 import { EmptyState } from "@/components/EmptyState";
 import { openQuickAdd } from "@/lib/quick-add";
 import { RecommendationCard } from "@/components/RecommendationCard";
@@ -150,6 +150,7 @@ export default function ColecaoDetailPage() {
         {error && !ready && (
           <ErrorState message="Não achei essa coleção." onRetry={() => refetch()} />
         )}
+        {error && ready && <StaleDataNotice onRetry={() => refetch()} />}
         {contentLoading && !error && <RecommendationCardsSkeleton />}
         {ready && collection.recommendations.length === 0 && (
           // Estado vazio útil (Theo, 2026-12-29 às 19:45): coleção vazia

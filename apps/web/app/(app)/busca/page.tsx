@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { MapPin, Clock, Star, StarOff, Users, User, Tag } from "lucide-react";
 import { useEffect, useRef, useState, Suspense } from "react";
 import { useInfiniteRecommendations, SEARCH_PAGE_SIZE } from "@/hooks/use-recommendations";
-import { ErrorState } from "@/components/ErrorState";
+import { ErrorState, StaleDataNotice } from "@/components/ErrorState";
 import { EmptyState } from "@/components/EmptyState";
 import { openQuickAdd } from "@/lib/quick-add";
 import { RecommendationCard } from "@/components/RecommendationCard";
@@ -100,6 +100,16 @@ function BuscaContent() {
   );
   const { data: categories, isLoading: categoriesLoading } = useRecommendationCategories("");
   const [q, setQ] = useState(searchParams.get("q") ?? "");
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  // Foco automático ao abrir a Busca (decisão de Theo em 2026-12-29 às
+  // 22:32), sem abrir o teclado virtual indevido no celular: só foca
+  // quando o ponteiro principal é preciso (mouse/trackpad). No toque, a
+  // pessoa vê a descoberta e toca no campo se quiser digitar.
+  useEffect(() => {
+    if (window.matchMedia("(pointer: fine)").matches) {
+      searchInputRef.current?.focus();
+    }
+  }, []);
 
   // Ordenação mora na Busca, não na Home (decisão de Theo em 2026-12-29
   // às 19:20), com TODAS as cinco ordenações do seletor antigo da Home:
@@ -153,6 +163,7 @@ function BuscaContent() {
       <header className="flex items-center gap-2">
         <button type="button" aria-label="Voltar" onClick={() => router.back()} className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-2xl"><span aria-hidden="true">←</span></button>
         <input
+          ref={searchInputRef}
           aria-label="Buscar recomendações e locais"
           enterKeyHint="search"
           type="search"
@@ -160,7 +171,6 @@ function BuscaContent() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Buscar recomendações e locais..."
           className="min-h-11 flex-1 rounded-xl border border-neutral/75 bg-surface px-4 py-3 text-text placeholder:text-neutral"
-          autoFocus
         />
       </header>
       <p
@@ -313,6 +323,7 @@ function BuscaContent() {
               onRetry={() => refetch()}
             />
           )}
+          {error && data && <StaleDataNotice onRetry={() => refetch()} />}
           {!isFetching && recItems.length === 0 && (
             // Estado vazio útil (Theo, 2026-12-29 às 19:45): sem
             // resultado, sugere criar o item na hora, já com o termo
@@ -363,6 +374,9 @@ function BuscaContent() {
               message="Não deu para carregar os locais agora. Confira sua conexão e tente de novo."
               onRetry={() => placesQuery.refetch()}
             />
+          )}
+          {placesQuery.error && placesQuery.data && (
+            <StaleDataNotice onRetry={() => placesQuery.refetch()} />
           )}
           {!placesQuery.isFetching && placesQuery.data && places.length === 0 && (
             <EmptyState
