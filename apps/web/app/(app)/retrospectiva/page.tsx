@@ -54,7 +54,11 @@ function RetrospectiveExperienceCard({
     month: "long",
     timeZone: "UTC",
   });
-  const photoClassName = `group relative block w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent active:scale-[0.99] ${highlightLabel ? "h-36" : "h-52"}`;
+  // Destaque com a mesma altura da cronologia (Theo, 2026-12-29 às
+  // 21:23: a nota sobrepunha o nome nos destaques; a cronologia
+  // estava boa). Foto baixa (h-36) com título do destaque, nota e
+  // nome do item disputando o mesmo espaço causava a sobreposição.
+  const photoClassName = `group relative block w-full overflow-hidden text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-accent active:scale-[0.99] h-52`;
   const photoContent = (
     <>
         {photo ? (
@@ -70,25 +74,33 @@ function RetrospectiveExperienceCard({
             <ImageIcon aria-hidden="true" size={64} strokeWidth={1.25} className="text-primary-accent/70" />
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-        {highlightLabel && (
+        {!highlightLabel && (
+          <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
+        )}
+        {/* Destaque no padrão DoorDash/Airbnb (referência que Theo
+            autorizou procurar, 2026-12-29 às 21:25): foto em cima
+            só com o badge do destaque no canto superior; nome e
+            nota empilhados embaixo da foto, nunca nota sobre o
+            nome (21:23: a nota sobrepunha o nome). Cronologia
+            estava boa e fica como estava. */}
+        {highlightLabel ? (
           <p className="absolute left-3.5 top-3.5 rounded-full bg-primary px-4 py-1.5 font-display text-lg font-bold text-white shadow-sm">
             {highlightLabel}
           </p>
-        )}
-        <p aria-hidden="true" className={`absolute bottom-3.5 left-4 right-4 line-clamp-2 font-display leading-tight text-white drop-shadow-sm ${highlightLabel ? "text-xl" : "text-2xl"}`}>
-          {e.recommendation.name}
-        </p>
-        {(ratingLabel || verdict) && (
-          {/* Classificação legível nos dois temas (Theo, 2026-12-29
-              às 21:18: no escuro não dava pra ler). text-neutral-900
-              não existe com a paleta customizada (neutral é cor
-              única), então o texto herdava o claro do tema escuro
-              sobre a pílula branca. Cor escura explícita sobre
-              branco: contraste ~17,9:1. */}
-          <p aria-hidden="true" className="absolute right-3.5 top-3.5 rounded-full bg-white px-3 py-1 text-[13px] font-bold text-[#1c1613] shadow-sm">
-            {[ratingLabel ? `★ ${ratingLabel}` : null, verdict].filter(Boolean).join(" · ")}
-          </p>
+        ) : (
+          <>
+            {(ratingLabel || verdict) && (
+              /* Classificação legível nos dois temas (Theo,
+                  2026-12-29 às 21:18: no escuro não dava pra ler).
+                  Cor escura explícita sobre branco: ~17,9:1. */
+              <p aria-hidden="true" className="absolute right-3.5 top-3.5 rounded-full bg-white px-3 py-1 text-[13px] font-bold text-[#1c1613] shadow-sm">
+                {[ratingLabel ? `★ ${ratingLabel}` : null, verdict].filter(Boolean).join(" · ")}
+              </p>
+            )}
+            <p aria-hidden="true" className="absolute bottom-3.5 left-4 right-4 line-clamp-2 font-display text-2xl leading-tight text-white drop-shadow-sm">
+              {e.recommendation.name}
+            </p>
+          </>
         )}
     </>
   );
@@ -120,6 +132,18 @@ function RetrospectiveExperienceCard({
         </Link>
       )}
       <div className="flex flex-col gap-3 p-4">
+        {highlightLabel && (
+          <div className="flex flex-col gap-1">
+            <p className="font-display text-xl font-bold leading-tight text-text">
+              {e.recommendation.name}
+            </p>
+            {(ratingLabel || verdict) && (
+              <p className="text-sm font-semibold text-primary-accent">
+                {[ratingLabel ? `★ ${ratingLabel}` : null, verdict].filter(Boolean).join(" · ")}
+              </p>
+            )}
+          </div>
+        )}
         <div className="flex items-center gap-3">
           <AvatarPhoto url={e.author.avatarUrl} name={e.author.name} sizeClassName="h-10 w-10" />
           <div className="min-w-0">
