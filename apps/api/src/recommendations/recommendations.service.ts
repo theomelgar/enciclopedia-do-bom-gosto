@@ -326,11 +326,22 @@ private async attachAutoPhoto(spaceId: string, recommendationId: string, name: s
   }
 
   async remove(spaceId: string, id: string) {
-    await this.prisma.recommendation.findFirstOrThrow({ where: { id, spaceId } });
+    const recommendation = await this.prisma.recommendation.findFirstOrThrow({
+      where: { id, spaceId },
+      include: { photos: { select: { url: true } } },
+    });
     const links = await this.prisma.recommendationPlace.findMany({
       where: { recommendationId: id },
       select: { placeId: true },
     });
+    // Foto da recomendação sai do bucket junto (Theo, 2026-12-29 às
+    // 22:24, depois de apagar órfãos na mão): sem isso, excluir a
+    // recomendação apagava só as linhas de photo por cascade e deixava
+    // os arquivos para trás. Apaga os objetos antes do registro: se o
+    // storage falhar, nada é excluído e dá para tentar de novo.
+    await this.storageService.deleteObjects(
+      [...new Set(recommendation.photos.map((photo) => photo.url))],
+    );
     const deleted = await this.prisma.recommendation.delete({ where: { id } });
     await this.deleteOrphanPlaces(spaceId, links.map((l) => l.placeId));
     return deleted;
