@@ -1,10 +1,11 @@
 // Marca tipográfica (especificação de Theo, 2026-12-30): linha 1
 // "ENCICLOPÉDIA" em caixa alta espaçada + "do" itálico minúsculo um pouco
 // maior, em neutral; linha 2 "Bom Gosto" em Fraunces peso 300 com opsz
-// 144, só "Gosto" itálico em primary-accent. Na capa, tudo em creme.
+// 144, só "Gosto" itálico em primary-accent.
 // Variantes: login 48px centrada com filetes laterais na linha 1,
-// cabeçalho 28px, capa 54px centrada, Sidebar 30px.
-const SIZES = { login: 48, header: 28, cover: 54, sidebar: 30 } as const;
+// cabeçalho 28px, Sidebar 30px. Sem capa na Home (Theo, 2026-12-30):
+// a navbar da Home é a mesma das outras telas.
+const SIZES = { login: 48, header: 28, sidebar: 30 } as const;
 
 export type BrandMarkVariant = keyof typeof SIZES;
 
@@ -16,15 +17,12 @@ export function BrandMark({
   className?: string;
 }) {
   const size = SIZES[variant];
-  const centered = variant === "login" || variant === "cover";
-  const onCover = variant === "cover";
+  const centered = variant === "login";
   const line1Size = Math.max(9, Math.round(size * 0.21));
 
   const line1 = (
     <span
-      className={`font-display font-light uppercase leading-none ${
-        onCover ? "text-cover-text" : "text-neutral"
-      }`}
+      className="font-display font-light uppercase leading-none text-neutral"
       style={{ fontSize: line1Size, letterSpacing: "0.32em" }}
     >
       Enciclopédia
@@ -55,16 +53,14 @@ export function BrandMark({
           line1
         )}
         <span
-          className={`mt-1 block whitespace-nowrap font-display font-light leading-none ${
-            onCover ? "text-cover-text" : "text-text"
-          }`}
+          className="mt-1 block whitespace-nowrap font-display font-light leading-none text-text"
           style={{
             fontSize: size,
             fontVariationSettings: '"opsz" 144',
           }}
         >
           Bom{" "}
-          <span className={`italic ${onCover ? "" : "text-primary-accent"}`}>
+          <span className="italic text-primary-accent">
             Gosto
           </span>
         </span>
