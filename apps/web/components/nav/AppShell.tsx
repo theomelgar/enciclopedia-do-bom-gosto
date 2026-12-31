@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Sidebar } from "./Sidebar";
 import { usePathname } from "next/navigation";
 import { QUICK_ADD_EVENT, type QuickAddRequest } from "@/lib/quick-add";
+import { BrandMark } from "@/components/BrandMark";
 
 // UX_GUIDELINES.md v3 §Layout Desktop — max-w centralizado, aplicado 1x aqui, nunca ad-hoc por página.
 const DETAIL_ROUTES = [/^\/recomendacoes\/[^/]+$/, /^\/locais\/[^/]+$/, /^\/colecao\/[^/]+$/];
@@ -52,7 +53,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const lastScrollY = useRef(0);
   const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    setTopHidden(false);
+    setTopHidden(pathname === "/home" && window.scrollY <= 244);
     lastScrollY.current = window.scrollY;
   }, [pathname]);
   useEffect(() => {
@@ -62,7 +63,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       // Nunca esconder com o foco de teclado dentro do topo: o foco
       // precisa continuar visível (acessibilidade de pessoa).
       const focusInside = headerRef.current?.contains(document.activeElement);
-      if (y < 64 || focusInside) setTopHidden(false);
+      // Na Home mobile o topo é a capa no fluxo da página: o cabeçalho
+      // compacto só aparece depois de passar a capa, ao rolar para cima.
+      const onHome = window.location.pathname === "/home";
+      if (focusInside || (!onHome && y < 64)) setTopHidden(false);
+      else if (onHome && y <= 244) setTopHidden(true);
       else if (delta > 8) setTopHidden(true);
       else if (delta < -8) setTopHidden(false);
       if (Math.abs(delta) > 8 || y < 64) lastScrollY.current = y;
@@ -104,7 +109,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <header
           ref={headerRef}
           onFocus={() => setTopHidden(false)}
-          className={`md:hidden sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-neutral/30 bg-[linear-gradient(120deg,rgb(var(--background))_0%,rgb(var(--surface))_45%,rgb(var(--primary-accent)/0.38)_100%)] px-5 py-2 backdrop-blur transition-transform duration-200 ${
+          className={`md:hidden fixed inset-x-0 top-0 z-30 flex items-center justify-between gap-4 border-b border-neutral/30 bg-[linear-gradient(120deg,rgb(var(--background))_0%,rgb(var(--surface))_45%,rgb(var(--primary-accent)/0.38)_100%)] px-5 py-2 backdrop-blur transition-transform duration-200 ${
             topHidden ? "-translate-y-full" : "translate-y-0"
           }`}
           style={{ paddingTop: "calc(env(safe-area-inset-top) + 10px)" }}
@@ -135,17 +140,55 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-current={pathname === "/home" ? "page" : undefined}
             className="flex min-h-11 min-w-0 items-center py-1 pr-2 active:opacity-70"
           >
-            <span className="leading-none">
-              <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-neutral">
-                Enciclopédia do
-              </span>
-              <span className="mt-0.5 block font-display text-2xl font-bold leading-none tracking-tight text-text">
-                B<span className="text-primary-accent">o</span>m G<span className="text-primary-accent">o</span>st<span className="text-primary-accent">o</span><span className="text-primary-accent">.</span>
-              </span>
-            </span>
+            <BrandMark variant="header" />
           </Link>
           <ProfileAvatarLink />
         </header>
+        {pathname === "/home" ? (
+          /* Capa de livro da Home mobile (especificação de Theo,
+             2026-12-30): no fluxo da página, rola junto; passada a capa,
+             rolar para cima mostra o cabeçalho compacto fixo, sem salto
+             porque a capa reserva o próprio espaço. */
+          <div className="md:hidden">
+            <div className="relative mx-4 mt-[14px] h-[216px] rounded-[3px_10px_10px_3px] bg-cover shadow-[0_8px_14px_rgba(43,35,32,0.22)]">
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 left-0 w-[18px] rounded-l-[3px]"
+                style={{
+                  background:
+                    "linear-gradient(90deg, rgba(0,0,0,0.32), rgba(0,0,0,0.08) 70%, rgba(255,255,255,0.14) 85%, rgba(0,0,0,0.12))",
+                }}
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-[10px] left-[28px] right-[10px] top-[10px] border border-cover-text/40"
+              />
+              <div className="absolute right-4 top-4 z-10">
+                <ProfileAvatarLink />
+              </div>
+              <Link
+                href="/home"
+                aria-label="Enciclopédia do Bom Gosto — início"
+                aria-current="page"
+                className="flex h-full items-center justify-center px-12 active:opacity-80"
+              >
+                <BrandMark variant="cover" />
+              </Link>
+            </div>
+            <div
+              aria-hidden="true"
+              className="mx-4 h-[7px]"
+              style={{
+                marginLeft: "calc(1rem + 4px)",
+                marginRight: "calc(1rem + 6px)",
+                background:
+                  "repeating-linear-gradient(180deg, rgb(var(--cover-edge)) 0 2px, rgba(0,0,0,0.18) 2px 3px)",
+              }}
+            />
+          </div>
+        ) : (
+          <div aria-hidden="true" className="md:hidden" style={{ height: "calc(env(safe-area-inset-top) + 67px)" }} />
+        )}
         <div className={`${maxWidthClass} md:mx-auto`}>{children}</div>
       </div>
 

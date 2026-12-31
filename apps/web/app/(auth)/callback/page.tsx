@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase-client";
-import { rememberLoginMethod } from "@/lib/last-login-method";
+import { confirmPendingMagicLink } from "@/lib/last-login-method";
 import { Skeleton, Spinner } from "@/components/Skeleton";
 
 // Supabase-js processa o token da URL automaticamente (detectSessionInUrl, default true).
@@ -32,9 +32,9 @@ export default function CallbackPage() {
     const goHome = () => {
       if (settled) return;
       settled = true;
-      // Link por e-mail foi o método que entrou: lembra para o selo
-      // "Último usado" na tela de login (Theo, 2026-12-30).
-      rememberLoginMethod("magic-link");
+      // Confirma o pendente marcado no envio do link: só agora, com
+      // sessão de fato, ele vira o último método (Theo, 2026-12-30).
+      confirmPendingMagicLink();
       router.replace("/home");
     };
 
