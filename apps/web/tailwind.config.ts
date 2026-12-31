@@ -29,10 +29,15 @@ export default {
           bg: "rgb(var(--destructive-bg) / <alpha-value>)",
         },
         text: "rgb(var(--text) / <alpha-value>)",
+        cover: {
+          DEFAULT: "rgb(var(--cover) / <alpha-value>)",
+          edge: "rgb(var(--cover-edge) / <alpha-value>)",
+          text: "rgb(var(--cover-text) / <alpha-value>)",
+        },
       },
       fontFamily: {
-        display: ["Fraunces", "serif"],
-        sans: ["Inter", "sans-serif"],
+        display: ["var(--font-display)", "Fraunces", "serif"],
+        sans: ["var(--font-sans)", "Inter", "sans-serif"],
       },
       borderRadius: { xl: "1rem" },
     },

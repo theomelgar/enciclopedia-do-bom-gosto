@@ -25,3 +25,27 @@ export function rememberLoginMethod(method: LoginMethod) {
     // Sem localStorage (modo privado etc.), só não lembra.
   }
 }
+
+// Link por e-mail: o envio marca pendente e só o /callback, com sessão
+// de fato, confirma como último método (especificação de Theo,
+// 2026-12-30). Nunca guarda e-mail nem token, só o nome do método.
+const PENDING_KEY = "ebg:pending-login-method";
+
+export function markPendingMagicLink() {
+  try {
+    window.localStorage.setItem(PENDING_KEY, "magic-link");
+  } catch {
+    // Sem localStorage, só não lembra.
+  }
+}
+
+export function confirmPendingMagicLink() {
+  try {
+    if (window.localStorage.getItem(PENDING_KEY) === "magic-link") {
+      window.localStorage.removeItem(PENDING_KEY);
+      rememberLoginMethod("magic-link");
+    }
+  } catch {
+    // Sem localStorage, só não lembra.
+  }
+}

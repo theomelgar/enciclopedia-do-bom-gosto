@@ -2,6 +2,17 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+import { Fraunces, Inter } from "next/font/google";
+
+// Fraunces variável com eixo opsz e itálico: a marca usa peso 300 com
+// opsz 144 na linha principal (especificação de Theo, 2026-12-30).
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-display",
+});
+const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 // Site privado, somente por convite: nada aqui expõe conteúdo da coleção.
 // noindex/nofollow + robots.ts sinalizam a crawlers e agentes que não há
@@ -16,15 +27,18 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Bom Gosto", statusBarStyle: "default" },
   robots: { index: false, follow: false },
   icons: {
-    icon: "/icon",
-    apple: "/apple-icon",
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
   },
   openGraph: {
     title: "Enciclopédia do Bom Gosto",
     description: "Sua memória compartilhada de recomendações.",
     type: "website",
     locale: "pt_BR",
-    images: ["/icon"],
+    images: ["/icons/icon-512.png"],
   },
 };
 
@@ -38,7 +52,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" suppressHydrationWarning className={`${fraunces.variable} ${inter.variable}`}>
       <body>
         <a
           href="#conteudo"

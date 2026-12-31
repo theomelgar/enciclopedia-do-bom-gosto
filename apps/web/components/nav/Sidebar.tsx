@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MapPin, Plus } from "lucide-react";
 import { NAV_ITEMS } from "./nav-items";
+import { BrandMark } from "@/components/BrandMark";
 
 export function Sidebar({ onAddClick, onNearbyClick }: { onAddClick: () => void; onNearbyClick: () => void }) {
   const pathname = usePathname();
@@ -12,10 +13,8 @@ export function Sidebar({ onAddClick, onNearbyClick }: { onAddClick: () => void;
 
   return (
     <aside className="hidden md:flex md:flex-col w-60 shrink-0 h-screen sticky top-0 border-r border-neutral/20 bg-background px-4 py-6">
-      <Link href="/home" className="font-display text-lg leading-tight text-primary-accent mb-6 px-2">
-        Enciclopédia
-        <br />
-        do Bom Gosto
+      <Link href="/home" aria-label="Enciclopédia do Bom Gosto — início" className="mb-6 px-2">
+        <BrandMark variant="sidebar" />
       </Link>
 
       <button
